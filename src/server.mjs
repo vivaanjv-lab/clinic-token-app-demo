@@ -65,7 +65,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
     E.tick(state, now);
     const sess = authed(req);
 
-    if (m === 'GET' && p === '/api/config') return json(res, 200, { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
+    if (m === 'GET' && p === '/api/config') return json(res, 200, { paused: !!state.paused_bookings, name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
 
     if (m === 'POST' && p === '/api/login') {
       const b = await readBody(req);
@@ -149,6 +149,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
           const fn = { '/api/hold': (id) => E.hold(state, id, b.reason, now), '/api/release': (id) => E.release(state, id, now), '/api/cancel': (id) => E.cancel(state, id, now), '/api/reopen': (id) => E.reopen(state, id, now) }[p];
           fn(b.visitId); out = {}; break;
         }
+        case '/api/pause': need(sess, 'reception'); out = E.setPaused(state, !!b.paused, now); break;
         case '/api/undo': need(sess, 'staff'); out = { undone: E.undo(state, now, actorOf()) }; break;
         default: return json(res, 404, { error: 'not_found' });
       }

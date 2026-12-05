@@ -59,6 +59,7 @@ let cfg = null;
 (async () => {
   cfg = await paintTheme();
   if (!cfg) return;
+  if (cfg.paused) { const n = document.createElement('div'); n.className = 'banner warn'; n.textContent = t('paused_note'); document.querySelector('main, .wrap, body').prepend(n); }
   const pick = document.getElementById('doctorPick');
   const live = await API.call('/api/tv', { auth: false }).catch(() => ({ doctors: [] }));
   pick.innerHTML = cfg.doctors.map((d, i) => {

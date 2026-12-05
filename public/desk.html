@@ -61,6 +61,7 @@
     <div>
     <div class="card" id="issueCard">
       <h2 data-i18n="issue_token">Issue token</h2>
+      <button type="button" class="btn-ghost sm" id="pauseBtn" style="margin-bottom:8px"></button>
       <label class="f" data-i18n="choose_doctor">Choose doctor</label>
       <select id="doctorSel"></select>
       <label class="f" data-i18n="your_name">Patient name</label>
@@ -189,7 +190,12 @@ document.getElementById('issueBtn').onclick = async () => {
 };
 
 document.getElementById('qSearch').addEventListener('input', () => refresh());
+async function paintPause() {
+  try { const c = await (await fetch('/api/config')).json(); const b = document.getElementById('pauseBtn'); b.dataset.p = c.paused ? '1' : '0'; b.textContent = t(c.paused ? 'pause_off' : 'pause_on'); } catch (e) {}
+}
+document.getElementById('pauseBtn').onclick = async (e) => { try { await API.call('/api/pause', { method: 'POST', body: { paused: e.currentTarget.dataset.p !== '1' } }); paintPause(); } catch (err) { alert(err.message); } };
 async function refresh() {
+  paintPause();
   try { state = await API.call('/api/state'); }
   catch (e) { if (e.status === 401) { API.setSession(null); location.reload(); } return; }
   const tabs = document.getElementById('docTabs');
