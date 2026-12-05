@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0A5F5E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +28,11 @@
     <div class="big" id="tokNo">&ndash;</div>
     <div class="who" id="docName"></div>
     <div id="banner" class="banner"></div>
+  </div>
+  <div class="card">
+    <div class="eyebrow center" data-i18n="now_serving">Now serving</div>
+    <div class="ring sm2"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="pg" id="ringPg" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div class="no" id="ringNo">&ndash;</div></div>
+    <div class="cap" id="ringCap"></div>
   </div>
   <div class="card">
     <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
@@ -82,6 +87,10 @@ async function refresh() {
   const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult') ? 2 : 1;
   document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
+  { const me = Number(v.token), nowN = Number(v.now_serving) || 0;
+    $('ringNo').textContent = v.now_serving || '\u2013';
+    $('ringPg').setAttribute('stroke-dashoffset', String(276.5 * (1 - (v.status === 'done' ? 1 : me ? Math.min(1, nowN / me) : 0))));
+    $('ringCap').textContent = v.status === 'waiting' ? (v.ahead + ' ' + t('ahead_n') + ' \u00b7 ' + t('token_lbl') + ' ' + v.token) : ''; }
   $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
   if (v.state === 'your_turn') chime();
