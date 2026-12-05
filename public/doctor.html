@@ -121,7 +121,7 @@ async function refresh() {
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
-    ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')], ['not_here', s.not_here],
+    ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')], ['not_here', s.not_here], ['rating_lbl', s.rating ? s.rating.avg + ' \u2605 (' + s.rating.n + ')' : '\u2013'],
   ].map(([k, v]) => `<div class="stat"><div class="n">${v}</div><div class="l">${t(k)}</div></div>`).join('');
   const ub = document.getElementById('undoBar');
   if (state.undo) {

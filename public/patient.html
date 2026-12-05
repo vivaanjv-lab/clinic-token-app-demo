@@ -46,6 +46,7 @@
       <div><div class="n skel" id="wait">&ndash;</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
     </div>
   </div>
+  <div class="card center hidden" id="rateCard"><h2 data-i18n="rate_h">How was your visit?</h2><div class="stars" id="stars"><button type="button" data-s="1" aria-label="1">★</button><button type="button" data-s="2" aria-label="2">★</button><button type="button" data-s="3" aria-label="3">★</button><button type="button" data-s="4" aria-label="4">★</button><button type="button" data-s="5" aria-label="5">★</button></div><p class="muted hidden" id="rateThanks" data-i18n="rate_thanks">Thank you</p></div>
   <div class="center" id="cancelCard"><button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button></div>
   <div class="footer" id="updated"></div>
   </div>
@@ -66,6 +67,7 @@ function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').cla
 
 let lastSt = null, wasNear = false;
 $('alertBtn').onclick = async () => { const r = await X.askAlerts(); $('alertBtn').classList.add('hidden'); if (r === 'on') X.alert(t('notify_on'), ''); };
+document.querySelectorAll('#stars button').forEach((b) => { b.onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/rate`, { method: 'POST', auth: false, body: { stars: +b.dataset.s } }); refresh(); } catch (e) {} }; });
 async function refresh() {
   let v;
   try { v = await API.call('/api/p/' + encodeURIComponent(visitId), { auth: false }); }
@@ -95,6 +97,9 @@ async function refresh() {
   const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult') ? 2 : 1;
   document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
+  $('rateCard').classList.toggle('hidden', v.status !== 'done');
+  document.querySelectorAll('#stars button').forEach((b) => b.classList.toggle('on', v.stars && +b.dataset.s <= v.stars));
+  $('rateThanks').classList.toggle('hidden', !v.stars);
   $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
   const eta = $('etaLine');

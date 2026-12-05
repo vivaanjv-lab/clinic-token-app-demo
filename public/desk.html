@@ -222,7 +222,7 @@ async function refresh() {
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
     ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')],
-    ['longest_wait', s.longest_wait_min == null ? '–' : s.longest_wait_min + ' ' + t('minutes')], ['not_here', s.not_here],
+    ['longest_wait', s.longest_wait_min == null ? '–' : s.longest_wait_min + ' ' + t('minutes')], ['not_here', s.not_here], ['rating_lbl', s.rating ? s.rating.avg + ' \u2605 (' + s.rating.n + ')' : '\u2013'],
   ].map(([k, v]) => `<div class="stat"><div class="n">${API.esc(v)}</div><div class="l">${t(k)}</div></div>`).join('');
 
   const ub = document.getElementById('undoBar');
