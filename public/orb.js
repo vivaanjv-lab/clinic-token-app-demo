@@ -19,12 +19,13 @@
     var ctx = o.ctx, w = o.w, h = o.h, R = Math.min(w, h) * .4 * c.k;
     ctx.setTransform(o.d, 0, 0, o.d, 0, 0); ctx.clearRect(0, 0, w, h);
     var ca = Math.cos(o.ang), sa = Math.sin(o.ang), breathe = 1 + Math.sin(o.t * 2) * c.a;
-    for (var i = 0; i < N; i++) {
+    var step = R < 60 ? 4 : R < 90 ? 2 : 1, sz = Math.max(.5, Math.min(1, R / 110));
+    for (var i = 0; i < N; i += step) {
       var p = P[i], x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, y = p[1];
       var wob = 1 + Math.sin(o.t * 3 + i * .7) * c.a * .6 + (o.mode === 'now' ? Math.sin(o.t * 2 - y * 4) * .05 : 0);
       var k = R * breathe * wob, depth = (z + 1) / 2;
       ctx.fillStyle = 'rgba(' + rgb + ',' + (.12 + depth * .8).toFixed(2) + ')';
-      ctx.beginPath(); ctx.arc(w / 2 + x * k, h / 2 + y * k, .6 + depth * 1.7, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(w / 2 + x * k, h / 2 + y * k, (.6 + depth * 1.7) * sz * (step > 1 ? 1.5 : 1), 0, 6.283); ctx.fill();
     }
   }
   var last = 0;

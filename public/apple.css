@@ -186,3 +186,17 @@ body:has(.ctabar) .wrap{padding-bottom:120px}
 .serve-now{font-family:var(--sans)!important;font-weight:700;letter-spacing:-.05em;font-size:84px;color:var(--ink)}
 /* doctor page order: serving, actions, queue, today, delay last */
 #app>.card:nth-of-type(4){order:9}
+
+/* ===== round 2: slips, ETA, alerts, TV voice ===== */
+.qrrow{display:flex;gap:16px;align-items:center;margin:12px 0}
+.qrbox{width:112px;height:112px;background:#fff;border-radius:14px;padding:8px;flex:none;box-shadow:0 0 0 .5px var(--line)}
+.qrbox svg{width:100%;height:100%;display:block}
+.etaline{text-align:center;margin:-2px 0 12px}
+.etaline small{display:block;color:var(--mut);font-size:13px}
+.etaline b{font-size:34px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.alertbtn{width:100%;margin-bottom:12px;border-radius:99px!important}
+.waitchip{display:inline-block!important;margin-top:4px;padding:3px 10px;border-radius:99px;background:rgba(52,199,89,.14);color:#248A3D!important;font-size:12.5px!important;font-weight:600}
+.tv-orb{width:72px!important;height:72px!important;margin-left:auto;flex:none;color:#5AC8FA}
+.tv-clock{margin-left:16px!important}
+.soundhint{text-align:center;color:#98989F;font-size:15px;padding:8px}
+.hidden{display:none!important}

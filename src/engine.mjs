@@ -78,14 +78,16 @@ export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slot
   if (typeof doctorId !== 'string') fail('no_doctor', 'Unknown or inactive doctor');
   const first = String(name || '').trim().split(/\s+/)[0].slice(0, 40);
   if (!first) fail('bad_name', 'Name is required');
-  const m = normaliseMobile(mobile);
-  if (!m) fail('bad_mobile', 'Enter a 10 digit mobile number');
+  const hasMobile = String(mobile || '').trim() !== '';
+  // Walk-ins without a phone are real (elderly, children's relatives): reception may issue a token with no mobile. Self-booking always needs one.
+  const m = hasMobile ? normaliseMobile(mobile) : '';
+  if (hasMobile ? !m : actor === 'patient') fail('bad_mobile', 'Enter a 10 digit mobile number');
   if (!['walk_in', 'whatsapp', 'booked'].includes(source)) fail('bad_source');
   if (!['none', 'senior', 'pregnancy', 'disability'].includes(priority)) fail('bad_priority');
   if (actor === 'patient') priority = 'none'; // unverified self-claims never jump the queue; reception can re-issue with priority
   if (source === 'booked' && !Number.isFinite(slotTime)) fail('bad_slot', 'Booked tokens need a slot time');
   const dayNow = dayOf(now);
-  const dup = Object.values(s.visits).find((v) => v.day === dayNow && v.doctor_id === doctorId && v.mobile === m && v.patient_first_name.toLowerCase() === first.toLowerCase() && ['waiting', 'held', 'called', 'in_consult', 'not_here'].includes(v.status));
+  const dup = m && Object.values(s.visits).find((v) => v.day === dayNow && v.doctor_id === doctorId && v.mobile === m && v.patient_first_name.toLowerCase() === first.toLowerCase() && ['waiting', 'held', 'called', 'in_consult', 'not_here'].includes(v.status));
   if (dup) return dup; // double-tap or same person booking twice: hand back the existing token
   return mutate(s, now, actor, 'issue', () => {
     const day = dayOf(now);
@@ -290,7 +292,7 @@ export function tvView(s, now) {
     doctors: s.doctors.filter((d) => d.active).map((d) => {
       const cur = serving(s, d.id, now);
       const n = activeNotice(s, d.id, now);
-      return { id: d.id, name: d.name, room: d.room, serving: cur ? cur.token_no : null, next: order(s, d.id, now).slice(0, 3).map((v) => ({ token: v.token_no, lane: v.priority !== 'none' ? v.priority : null })), notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, announce: s.announce[d.id] || 0 };
+      return { id: d.id, name: d.name, room: d.room, serving: cur ? cur.token_no : null, next: order(s, d.id, now).slice(0, 3).map((v) => ({ token: v.token_no, lane: v.priority !== 'none' ? v.priority : null })), notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, announce: s.announce[d.id] || 0, waiting: order(s, d.id, now).length, wait: Math.round(order(s, d.id, now).length * minutesPerPatient(s, d.id, now)) };
     }),
   };
 }

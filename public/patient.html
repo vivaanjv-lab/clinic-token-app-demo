@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#062F2E">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
 
@@ -30,6 +33,8 @@
     <div class="nowchip"><span class="lab" data-i18n="now_serving">Now serving</span><div class="flap" id="fNow"></div></div>
   </div>
   <div id="banner" class="banner" style="margin-bottom:12px"></div>
+  <div id="etaLine" class="etaline hidden"></div>
+  <button type="button" class="b-line alertbtn hidden" id="alertBtn" data-i18n="notify_me">Alert me when my turn is near</button>
   <div class="card">
     <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
@@ -47,6 +52,7 @@
   <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
 </div>
 <script src="/i18n.js"></script>
+<script src="/extras.js"></script>
 <script src="/api.js"></script>
 <script src="/motion.js" defer></script>
 <script src="/orb.js" defer></script>
@@ -58,6 +64,8 @@ const cls = { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_tur
 function setStat(id, val) { const el = $(id); el.classList.remove('skel'); el.textContent = val; }
 function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').classList.remove('hidden'); $('missH').textContent = t(h); $('missP').textContent = t(p); }
 
+let lastSt = null, wasNear = false;
+$('alertBtn').onclick = async () => { const r = await X.askAlerts(); $('alertBtn').classList.add('hidden'); if (r === 'on') X.alert(t('notify_on'), ''); };
 async function refresh() {
   let v;
   try { v = await API.call('/api/p/' + encodeURIComponent(visitId), { auth: false }); }
@@ -89,6 +97,19 @@ async function refresh() {
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
   $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
+  const eta = $('etaLine');
+  if (v.status === 'waiting' && v.ahead > 0) {
+    const at = new Date(Date.now() + ((v.low + v.high) / 2) * 60000);
+    eta.innerHTML = `<small>${t('eta_lbl')}</small><b>${at.toLocaleTimeString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' })}</b>`;
+    eta.classList.remove('hidden');
+  } else eta.classList.add('hidden');
+  const ab = $('alertBtn');
+  ab.classList.toggle('hidden', !(v.status === 'waiting' && v.ahead > 0) || !('Notification' in window) || Notification.permission === 'granted');
+  const near = v.status === 'waiting' && v.ahead <= 2;
+  document.title = st === 'your_turn' ? `\u2605 ${t('st_your_turn')}` : v.status === 'waiting' ? `(${v.ahead}) ${t('token_lbl')} ${v.token}` : v.clinic;
+  if (st === 'your_turn' && lastSt !== 'your_turn') X.alert(t('st_your_turn'), `${t('token_lbl')} ${v.token}`);
+  else if (near && !wasNear && v.ahead > 0 && lastSt) X.alert(t('two_ahead'), `${t('token_lbl')} ${v.token}`);
+  wasNear = near; lastSt = st;
   if (v.state === 'your_turn') chime();
 }
 
