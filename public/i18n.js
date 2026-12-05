@@ -278,6 +278,39 @@ const I18N = {
   },
 };
 
+
+Object.assign(I18N.en, {
+  prio_note: 'Tell the front desk if you are senior, pregnant or disabled. They will move you up.',
+  confirm_cancel_h: 'Cancel this token?', confirm_cancel_p: 'You will lose your place in the queue. You can book again, but you will join at the end.',
+  keep_token: 'Keep my token', yes_cancel: 'Yes, cancel',
+  nf_h: 'Token not found', nf_p: 'This link is wrong or too old. Please ask the front desk for your token.',
+  ex_h: 'This token has expired', ex_p: 'It was for an earlier day. Book a new token, or ask the front desk.',
+  st_expired: 'This token has expired',
+  offline_last: 'No connection. Last updated {time}.', last_upd: 'Updated {time}',
+  held_why: 'Reason', held_do: 'Please stay nearby and check with the front desk. You keep your place until they release it.',
+  held_noreason: 'The front desk has paused your token.',
+  open_now_s: 'Open now', closed_now_s: 'Closed now',
+  hold_reason_ph: 'Reason for hold (shown to the patient)',
+  not_here_do: 'You were not at the clinic when called. Please see the front desk to rejoin.',
+  cancel_failed: 'Could not cancel. Try again.',
+  book_other: 'Book a token', sure_cancel: 'Cancel this token?',
+});
+Object.assign(I18N.hi, {
+  prio_note: 'यदि आप वरिष्ठ नागरिक, गर्भवती या दिव्यांग हैं तो फ्रंट डेस्क को बताएं। वे आपको आगे कर देंगे।',
+  confirm_cancel_h: 'यह टोकन रद्द करें?', confirm_cancel_p: 'कतार में आपकी जगह चली जाएगी। आप फिर बुक कर सकते हैं, पर सबसे अंत में जुड़ेंगे।',
+  keep_token: 'टोकन रखें', yes_cancel: 'हां, रद्द करें',
+  nf_h: 'टोकन नहीं मिला', nf_p: 'यह लिंक गलत या बहुत पुराना है। कृपया फ्रंट डेस्क से अपना टोकन पूछें।',
+  ex_h: 'यह टोकन समाप्त हो गया', ex_p: 'यह पिछले दिन का था। नया टोकन लें या फ्रंट डेस्क से पूछें।',
+  st_expired: 'यह टोकन समाप्त हो गया',
+  offline_last: 'कनेक्शन नहीं है। आखिरी अपडेट {time}।', last_upd: 'अपडेट {time}',
+  held_why: 'कारण', held_do: 'कृपया आसपास रहें और फ्रंट डेस्क से पूछें। जब तक वे छोड़ते नहीं, आपकी जगह बनी रहेगी।',
+  held_noreason: 'फ्रंट डेस्क ने आपका टोकन रोका है।',
+  open_now_s: 'अभी खुला है', closed_now_s: 'अभी बंद है',
+  hold_reason_ph: 'होल्ड का कारण (मरीज को दिखेगा)',
+  not_here_do: 'बुलाने पर आप क्लीनिक में नहीं थे। दोबारा जुड़ने के लिए फ्रंट डेस्क से मिलें।',
+  cancel_failed: 'रद्द नहीं हो सका। फिर कोशिश करें।',
+  book_other: 'टोकन लें', sure_cancel: 'यह टोकन रद्द करें?',
+});
 let LANG = localStorage.getItem('clinic.lang') || 'en';
 function t(k) { return (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k; }
 function toggleLang() { LANG = LANG === 'en' ? 'hi' : 'en'; localStorage.setItem('clinic.lang', LANG); location.reload(); }
