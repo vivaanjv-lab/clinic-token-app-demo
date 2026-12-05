@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reception desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="topbar">
-  <div><h1 id="clinicName">Reception</h1></div>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Reception</h1><div class="sub" id="clinicTimings"></div></div></div>
   <div>
     <button class="langbtn" onclick="toggleLang()">हिंदी</button>
     <button class="langbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button>
