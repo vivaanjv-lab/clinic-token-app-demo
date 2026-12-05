@@ -6,3 +6,4 @@
 - 04:17 Round 3: post-visit 1-5 rating (shows in doctor/reception stats), larger-text toggle for elderly, privacy line (30-day deletion is the real keep_days rule), tests 27/27.
 - 04:33 Round 4: patient "I'm at the clinic" button -> green "Here" pill on desk and doctor lists (fixes forgotten arrivals, a top receptionist complaint); doctor list marks "Up next"; reception search (name/token/mobile); QR render visually verified. Tests 28/28.
 - 04:48 Round 5: doctor 'Up next' banner (shows if the next patient has checked in), desk shows how many are here; 58mm print slip visually verified (QR, token, room, footer all fit).
+- 05:06 Round 6: reception 'Pause online booking' switch (from DoctorKhana-style OPD pain: overloaded days); patients see a notice on the booking page and the server refuses self-booking while paused; walk-ins at the desk unaffected. Tests 29/29.

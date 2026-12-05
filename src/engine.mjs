@@ -74,6 +74,7 @@ export function normaliseMobile(raw) {
 
 export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slotTime = null, priority = 'none', actor = 'receptionist' }, now) {
   doctor(s, doctorId);
+  if (actor === 'patient' && s.paused_bookings) fail('paused', 'Online booking is paused. Please see the front desk.');
   if (name != null && typeof name !== 'string') fail('bad_name', 'Name is required');
   if (typeof doctorId !== 'string') fail('no_doctor', 'Unknown or inactive doctor');
   const first = String(name || '').trim().split(/\s+/)[0].slice(0, 40);
@@ -202,6 +203,11 @@ export function arrive(s, visitId, now) {
     if (v.status !== 'waiting') fail('cannot_arrive', 'Only a waiting token can check in');
     if (!v.arrived_at) v.arrived_at = now; return v;
   }, { undoable: false });
+}
+
+// Reception can pause patient self-booking instantly (busy day, doctor leaving early). Walk-ins at the desk still work.
+export function setPaused(s, paused, now) {
+  return mutate(s, now, 'receptionist', 'pause', () => { s.paused_bookings = !!paused; return { paused: s.paused_bookings }; }, { undoable: false });
 }
 
 export function hold(s, visitId, reason, now, actor = 'receptionist') {

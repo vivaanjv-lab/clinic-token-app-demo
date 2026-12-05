@@ -73,3 +73,12 @@ test('I am here flag shows to staff, does not take the undo slot', () => {
   E.callNext(s, 'a', T + 7);
   assert.throws(() => E.arrive(s, v.id, T + 8), /waiting/);
 });
+
+test('pausing online booking blocks patients but not reception', () => {
+  const s = demoState();
+  E.setPaused(s, true, T);
+  assert.throws(() => E.issueToken(s, mk('Net', { actor: 'patient', source: 'booked', slotTime: T }), T), /paused/i);
+  assert.ok(E.issueToken(s, mk('Desk2'), T + 1));
+  E.setPaused(s, false, T + 2);
+  assert.ok(E.issueToken(s, mk('Net2', { actor: 'patient', source: 'booked', slotTime: T }), T + 3));
+});
