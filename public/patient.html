@@ -4,19 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your token</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="topbar">
-  <div><h1 id="clinicName">Clinic</h1></div>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div></div>
   <button class="langbtn" onclick="toggleLang()">हिंदी</button>
 </div>
 <div class="wrap">
   <div id="noticeBox" class="notice hidden"></div>
-  <div class="card center">
-    <p class="muted"><span data-i18n="your_token">Your token</span> · <span id="docName"></span></p>
-    <div class="big" id="tokNo">–</div>
-    <div id="banner" class="banner info" style="margin-top:12px"></div>
+  <div class="ticket">
+    <div class="lbl"><span data-i18n="your_token">Your token</span></div>
+    <div class="big" id="tokNo">&ndash;</div>
+    <div class="who" id="docName"></div>
+    <div id="banner" class="banner info"></div>
+  </div>
+  <div class="card">
+    <div class="steps" id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
+    <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
   </div>
   <div class="card">
     <div class="stats">
@@ -26,9 +32,9 @@
     </div>
   </div>
   <div class="card center" id="cancelCard">
-    <button class="btn-danger" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button>
+    <button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button>
   </div>
-  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
+  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a><br><span class="powered" data-i18n="pwd_by">Powered by Vaari</span></div>
 </div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
@@ -57,6 +63,9 @@ async function refresh() {
   const n = document.getElementById('noticeBox');
   if (v.notice) { n.classList.remove('hidden'); n.textContent = (v.notice.text || '') + (v.notice.minutes_late ? ` (+${v.notice.minutes_late} ${t('minutes')})` : ''); }
   else n.classList.add('hidden');
+  const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult' || v.state === 'your_turn') ? 2 : (v.state === 'come_now' || v.state === 'start_leaving' ? 1 : 1);
+  document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
+  document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
   document.getElementById('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   if (v.state === 'your_turn') chime();
 }
