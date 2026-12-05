@@ -1,6 +1,7 @@
-// Shared API + session + live-update helpers.
+// Shared API, session and live-update helpers.
 const API = {
   sessionKey: 'clinic.session',
+  lastOk: null,
   getSession() { try { return JSON.parse(localStorage.getItem(this.sessionKey) || 'null'); } catch { return null; } },
   setSession(s) { s ? localStorage.setItem(this.sessionKey, JSON.stringify(s)) : localStorage.removeItem(this.sessionKey); },
   async call(path, { method = 'GET', body = null, auth = true } = {}) {
@@ -13,27 +14,51 @@ const API = {
     if (!res.ok) { const e = new Error((data && data.message) || 'Request failed'); e.code = data && data.error; e.status = res.status; throw e; }
     return data;
   },
-  // Re-run cb() whenever the server version changes. Falls back to 5s polling.
-  live(cb) {
-    let last = -1;
-    const ping = async () => { try { await cb(); } catch { /* transient */ } };
+  // Re-run cb() when the server version changes. One poll timer, never stacked.
+  // onOffline(isOffline, lastOkDate) fires when a network failure starts or ends.
+  live(cb, onOffline) {
+    let last = -1, timer = null, off = false;
+    const setOff = (v) => { if (v !== off) { off = v; if (onOffline) onOffline(v, API.lastOk); } };
+    const ping = async () => {
+      try { await cb(); API.lastOk = new Date(); setOff(false); }
+      catch (e) { if (!e || !e.status) setOff(true); else setOff(false); }
+    };
+    const poll = () => { if (!timer) timer = setInterval(ping, 5000); };
     ping();
+    window.addEventListener('online', ping);
+    window.addEventListener('offline', () => setOff(true));
     try {
       const es = new EventSource('/api/events');
       es.onmessage = (ev) => { const v = Number(ev.data); if (v !== last) { last = v; ping(); } };
-      es.onerror = () => { es.close(); setInterval(ping, 5000); };
-    } catch { setInterval(ping, 5000); }
+      es.onerror = () => { poll(); }; // the browser reconnects on its own; polling covers the gap
+    } catch { poll(); }
   },
   esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
 };
 
+const initials = (n) => String(n).replace(/^Dr\.?\s*/i, '').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+function istHour() { const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000); return d.getHours() + d.getMinutes() / 60; }
+function isOpen(cfg) { const h = istHour(); return (cfg.hours || []).some(([a, b]) => h >= a && h < b); }
+function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : vars[k])); }
+function hhmm(d) { return (d || new Date()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+
+// Fills the shared header and status line, returns the public config.
 async function paintTheme() {
-  try {
-    const cfg = await API.call('/api/config', { auth: false });
-    if (cfg.theme) document.documentElement.style.setProperty('--theme', cfg.theme);
-    const sb = document.getElementById('clinicTimings'); if (sb && !sb.textContent && cfg.timings) sb.textContent = cfg.timings;
-    return cfg;
-  } catch { return null; }
+  let cfg = null;
+  try { cfg = await API.call('/api/config', { auth: false }); } catch { return null; }
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('clinicName', cfg.name);
+  set('logo', (cfg.name || 'C').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase());
+  const sub = document.getElementById('clinicSub');
+  if (sub && !sub.textContent) sub.textContent = [...new Set((cfg.doctors || []).map((d) => d.speciality).filter(Boolean))].join(' \u00b7 ');
+  const st = document.getElementById('status');
+  if (st) {
+    const open = isOpen(cfg);
+    st.classList.toggle('closed', !open);
+    document.getElementById('statusTxt').innerHTML = `<b>${open ? t('open_now_s') : t('closed_now_s')}</b> \u00b7 ${API.esc((cfg.days ? cfg.days + ', ' : '') + (cfg.timings || ''))}`;
+  }
+  set('clinicTimings', cfg.timings || '');
+  return cfg;
 }
 
 // Short two-tone chime for the TV page.
@@ -53,23 +78,20 @@ function chime() {
   } catch { /* audio blocked until a tap */ }
 }
 
-// ---- shared header + helpers ----
-const initials = (n) => String(n).replace(/^Dr\.?\s*/i, '').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-function istHour() { const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000); return d.getHours() + d.getMinutes() / 60; }
-function isOpen(cfg) { const h = istHour(); return (cfg.hours || []).some(([a, b]) => h >= a && h < b); }
-function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : vars[k])); }
-const _paintTheme = paintTheme;
-paintTheme = async function () {
-  const cfg = await _paintTheme();
-  if (!cfg) return cfg;
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('clinicName', cfg.name);
-  set('logo', (cfg.name || 'C')[0].toUpperCase());
-  const sub = document.getElementById('clinicSub');
-  if (sub && !sub.textContent) sub.textContent = [...new Set(cfg.doctors.map((d) => d.speciality).filter(Boolean))].join(' & ');
-  const open = isOpen(cfg);
-  const chip = document.getElementById('chipOpen');
-  if (chip) { chip.classList.toggle('closed', !open); chip.lastElementChild.textContent = open ? t('open_chip') : t('closed_chip'); }
-  set('chipHours', cfg.timings || '');
-  return cfg;
-};
+// Pressing Enter in a PIN (or any single-field login) box clicks the sign-in button.
+function enterSubmits(inputId, btnId) {
+  const el = document.getElementById(inputId);
+  if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById(btnId).click(); } });
+}
+
+// Accessible confirm dialog. Resolves true or false.
+function confirmDialog(title, text, yes, no) {
+  return new Promise((resolve) => {
+    const w = document.createElement('div');
+    w.className = 'scrim';
+    w.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT" style="font-size:17px;margin-bottom:6px">${API.esc(title)}</h2><p class="muted">${API.esc(text)}</p><div class="btn-row"><button class="b-line" data-v="0">${API.esc(no)}</button><button class="btn-danger" data-v="1">${API.esc(yes)}</button></div></div>`;
+    w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b || e.target === w) { w.remove(); resolve(!!b && b.dataset.v === '1'); } });
+    document.body.appendChild(w);
+    w.querySelector('button').focus();
+  });
+}
