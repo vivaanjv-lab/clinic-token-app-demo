@@ -5,24 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Doctor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="topbar">
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Doctor</h1><div class="sub" id="clinicTimings"></div></div></div>
-  <div>
-    <button class="langbtn" onclick="toggleLang()">हिंदी</button>
-    <button class="langbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button>
-  </div>
-</div>
+<header class="hdr wide">
+  <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button><button class="hbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button></div></div>
+</header>
 <div class="wrap">
 
   <div class="card" id="loginCard">
     <h2 data-i18n="doctor">Doctor</h2>
-    <label data-i18n="choose_doctor">Choose doctor</label>
+    <label class="f" data-i18n="choose_doctor">Choose doctor</label>
     <select id="doctorSel"></select>
-    <label data-i18n="pin">PIN</label>
+    <label class="f" data-i18n="pin">PIN</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off">
     <div class="err" id="loginErr"></div>
     <button class="btn-block" id="loginBtn" data-i18n="sign_in">Sign in</button>
@@ -32,8 +29,8 @@
     <div id="noticeBox"></div>
     <div class="card center">
       <p class="muted" data-i18n="serving">Serving</p>
-      <div class="big" id="servingTok">–</div>
-      <p id="servingName" class="muted"></p>
+      <div class="serve-now" id="servingTok">–</div>
+      <p id="servingName" class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></p>
     </div>
     <div class="card">
       <div class="btn-row">
@@ -93,6 +90,7 @@ document.getElementById('loginBtn').onclick = async () => {
     showApp();
   } catch (e) { err.textContent = e.message || t('wrong_pin'); }
 };
+enterSubmits('pin', 'loginBtn');
 document.getElementById('logoutBtn').onclick = () => { API.setSession(null); location.reload(); };
 
 function showApp() {
@@ -113,7 +111,7 @@ async function refresh() {
   document.getElementById('noticeBox').innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
   document.getElementById('queueList').innerHTML = d.waiting.length ? d.waiting.map((v, vi) => `
     <li style="--i:${vi}"><div class="tok">${v.token}</div>
-    <div class="qmeta"><div class="nm">${API.esc(v.name)}${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}</div>
+    <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}</div>
     <div class="dt">${v.waited_min} ${t('minutes')} · ${v.ahead === 0 ? t('next_up') : '~' + v.low + '-' + v.high + ' ' + t('minutes')}</div></div></li>`).join('')
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
   const s = d.summary;
