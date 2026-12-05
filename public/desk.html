@@ -51,6 +51,7 @@
     </div>
     <div class="card">
       <h2 data-i18n="waiting_q">Waiting queue</h2>
+      <input class="search" id="qSearch" type="search" data-i18n-ph="search_ph" placeholder="Search name, token or mobile" autocomplete="off">
       <input id="holdReason" maxlength="80" data-i18n-ph="hold_reason_ph" placeholder="Reason for hold (shown to the patient)" style="margin-bottom:8px">
       <ul class="queue" id="queueList"></ul>
     </div>
@@ -186,6 +187,7 @@ document.getElementById('issueBtn').onclick = async () => {
   } catch (e) { err.textContent = e.message; }
 };
 
+document.getElementById('qSearch').addEventListener('input', () => refresh());
 async function refresh() {
   try { state = await API.call('/api/state'); }
   catch (e) { if (e.status === 401) { API.setSession(null); location.reload(); } return; }
@@ -206,7 +208,9 @@ async function refresh() {
   nb.innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
 
   const q = document.getElementById('queueList');
-  q.innerHTML = d.waiting.length ? d.waiting.map((v, vi) => row(v, `
+  const needle = (document.getElementById('qSearch').value || '').trim().toLowerCase();
+  const W = d.waiting.filter((v) => !needle || (v.name + ' ' + v.token + ' ' + (v.mobile || '')).toLowerCase().includes(needle));
+  q.innerHTML = W.length ? W.map((v, vi) => row(v, `
     ${notifyLink(v)}<button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
     `${v.ahead + ' ' + t('ahead_n') + ' · ~' + (v.ahead > 0 ? v.low + '-' + v.high : 0) + ' ' + t('minutes')}`, vi)).join('')
@@ -240,7 +244,7 @@ function notifyLink(v) {
   return `<a class="btn notify sm" target="_blank" rel="noopener" href="https://wa.me/91${API.esc(v.mobile)}?text=${encodeURIComponent(msg)}">${t('notify')}</a>`;
 }
 function row(v, actions, extra, i = 0) {
-  const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
+  const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.here ? `<span class="pill here">${t('here_pill')}</span>` : '') + (v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
   return `<li style="--i:${i}"><div class="tok ${v.status === 'held' ? 'held' : ''}">${v.token}</div>
     <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${pills}</div>
     <div class="dt">${API.esc(v.mobile)} · ${v.waited_min} ${t('minutes')} ${extra ? '· ' + API.esc(extra) : ''}</div></div>

@@ -213,3 +213,8 @@ html.big body{font-size:18px}html.big .hl{font-size:clamp(36px,10vw,48px)!import
 #chosen em{margin-left:auto;white-space:nowrap;flex:none}
 #chosen>*:not(em):not(.av){min-width:0}
 #chosen .sub,#chosen small{display:block;font-size:12px;line-height:1.25}
+
+.pill.here{background:rgba(52,199,89,.16);color:#1f8f3d}
+.pill.upnext{background:rgba(0,122,255,.14);color:#0a63d6}
+.search{width:100%;margin:0 0 10px;border-radius:12px;padding:11px 14px;border:0;background:rgba(120,120,128,.12);font-size:16px}
+#hereBox{margin:10px 0}

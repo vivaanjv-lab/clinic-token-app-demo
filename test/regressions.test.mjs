@@ -63,3 +63,13 @@ test('rating only after done, 1-5, shows in summary', () => {
   assert.equal(E.patientView(s, v.id, T + 400000).stars, 4);
   assert.deepEqual(E.summary(s, 'a', T + 400000).rating, { avg: 4, n: 1 });
 });
+
+test('I am here flag shows to staff, does not take the undo slot', () => {
+  const s = demoState();
+  const v = E.issueToken(s, mk('Here'), T); const u = s.undo;
+  E.arrive(s, v.id, T + 5);
+  assert.equal(s.undo, u);
+  assert.equal(E.staffView(s, 'a', T + 6).waiting.find((w) => w.id === v.id).here, true);
+  E.callNext(s, 'a', T + 7);
+  assert.throws(() => E.arrive(s, v.id, T + 8), /waiting/);
+});

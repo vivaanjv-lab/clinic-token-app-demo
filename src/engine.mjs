@@ -192,7 +192,16 @@ export function rate(s, visitId, stars, now) {
     const v = visit(s, visitId);
     if (v.status !== 'done') fail('cannot_rate', 'You can rate after your visit');
     v.stars = n; return v;
-  });
+  }, { undoable: false });
+}
+
+// Patient taps "I'm here" so the desk knows they have arrived (fixes forgotten arrivals).
+export function arrive(s, visitId, now) {
+  return mutate(s, now, 'patient', 'arrive', () => {
+    const v = visit(s, visitId);
+    if (v.status !== 'waiting') fail('cannot_arrive', 'Only a waiting token can check in');
+    if (!v.arrived_at) v.arrived_at = now; return v;
+  }, { undoable: false });
 }
 
 export function hold(s, visitId, reason, now, actor = 'receptionist') {
@@ -293,7 +302,7 @@ export function patientView(s, visitId, now) {
   const e = estimate(s, v.id, now);
   const n = activeNotice(s, v.doctor_id, now);
   const cur = serving(s, v.doctor_id, now);
-  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, hold_reason: v.status === 'held' ? v.hold_reason : null, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0, stars: v.stars || null };
+  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, hold_reason: v.status === 'held' ? v.hold_reason : null, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0, stars: v.stars || null, here: !!v.arrived_at };
 }
 
 // TV view: token numbers only.
@@ -349,7 +358,7 @@ export function purge(s, now) {
 export function staffView(s, doctorId, now) {
   const day = dayOf(now);
   const mins = (ms) => Math.max(0, Math.round((now - ms) / 60000));
-  const row = (v) => ({ id: v.id, token: v.token_no, name: v.patient_first_name, mobile: v.mobile, source: v.source, priority: v.priority, status: v.status, recalled: v.recalled, hold_reason: v.hold_reason, waited_min: mins(v.created_at), slot_time: v.slot_time });
+  const row = (v) => ({ here: !!v.arrived_at, id: v.id, token: v.token_no, name: v.patient_first_name, mobile: v.mobile, source: v.source, priority: v.priority, status: v.status, recalled: v.recalled, hold_reason: v.hold_reason, waited_min: mins(v.created_at), slot_time: v.slot_time });
   const d = s.doctors.find((x) => x.id === doctorId);
   const cur = serving(s, doctorId, now);
   const vs = visitsOf(s, doctorId, day);
