@@ -41,6 +41,7 @@ async function refresh() {
       <div class="dr"><h2>${API.esc(d.name)}</h2>${d.room ? `<span class="room">${t('room')} ${API.esc(d.room)}</span>` : ''}</div>
       <div class="tv-now-label">${t('now_serving')}</div>
       <div class="tv-now ${changed ? 'flash' : ''}">${d.serving != null ? d.serving : '\u2013'}</div>
+      ${d.serving != null ? `<div class="say">${fill(t('tv_say'), { tok: d.serving, room: d.room || '' })}</div>` : ''}
       <div class="tv-now-label" style="margin-top:14px">${t('next_up')}</div>
       <div class="tv-next">${d.next.length ? d.next.map((n, ni) => `<div class="nx" style="--i:${ni + 1}">${n.token}${n.lane ? ' \u2605' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">\u2013</div>`}</div>
       ${d.notice ? `<div class="tv-notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : ''}
