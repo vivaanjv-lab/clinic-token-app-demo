@@ -9,6 +9,8 @@ export const RULES = {
   bookedPerCycle: 2, // after this many booked, one walk-in goes next
   recallAfterDone: 3, // called patient who does not come is recalled after this many patients finish
   undoMs: 5000,
+  nextDebounceMs: 1500, // ignore a second Next this soon after calling someone
+  recallIdleMs: 10 * 60000, // missed patient returns after this if nobody else is waiting
   defaultMpp: 7, // minutes per patient before 3 consultations are done
   minSamples: 3,
   sampleSize: 10,
@@ -38,7 +40,9 @@ const doneCount = (s, doctorId, day) => visitsOf(s, doctorId, day).filter((v) =>
 
 // ---- mutation wrapper: snapshot for undo, bump version, write log ----
 function mutate(s, now, actor, action, fn, { undoable = true } = {}) {
-  const snap = undoable ? structuredClone({ visits: s.visits, counters: s.counters, notices: s.notices, announce: s.announce }) : null;
+  if (actor === 'patient') undoable = false; // a patient's self-booking must not wipe staff's Undo window
+  const snapDay = dayOf(now);
+  const snap = undoable ? structuredClone({ day: snapDay, visits: Object.fromEntries(Object.entries(s.visits).filter(([, v]) => v.day === snapDay)), counters: s.counters, notices: s.notices, announce: s.announce }) : null;
   const before = s.log.length;
   tick(s, now);
   const out = fn();
@@ -52,7 +56,8 @@ const log = (s, now, v, action, actor) => s.log.push({ visit_id: v && v.id, doct
 export function tick(s, now) {
   let changed = false;
   for (const v of Object.values(s.visits)) {
-    if (v.status === 'not_here' && v.recall_round === 1 && doneCount(s, v.doctor_id, v.day) >= v.recall_at_done) {
+    const idle = v.status === 'not_here' && v.recall_round === 1 && v.skipped_at != null && now - v.skipped_at >= RULES.recallIdleMs && v.day === dayOf(now) && !Object.values(s.visits).some((o) => o.doctor_id === v.doctor_id && o.day === v.day && ['waiting', 'called', 'in_consult'].includes(o.status));
+    if (v.status === 'not_here' && v.recall_round === 1 && (doneCount(s, v.doctor_id, v.day) >= v.recall_at_done || idle)) {
       v.status = 'waiting'; v.recalled = true; changed = true;
     }
   }
@@ -69,13 +74,19 @@ export function normaliseMobile(raw) {
 
 export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slotTime = null, priority = 'none', actor = 'receptionist' }, now) {
   doctor(s, doctorId);
+  if (name != null && typeof name !== 'string') fail('bad_name', 'Name is required');
+  if (typeof doctorId !== 'string') fail('no_doctor', 'Unknown or inactive doctor');
   const first = String(name || '').trim().split(/\s+/)[0].slice(0, 40);
   if (!first) fail('bad_name', 'Name is required');
   const m = normaliseMobile(mobile);
   if (!m) fail('bad_mobile', 'Enter a 10 digit mobile number');
   if (!['walk_in', 'whatsapp', 'booked'].includes(source)) fail('bad_source');
   if (!['none', 'senior', 'pregnancy', 'disability'].includes(priority)) fail('bad_priority');
+  if (actor === 'patient') priority = 'none'; // unverified self-claims never jump the queue; reception can re-issue with priority
   if (source === 'booked' && !Number.isFinite(slotTime)) fail('bad_slot', 'Booked tokens need a slot time');
+  const dayNow = dayOf(now);
+  const dup = Object.values(s.visits).find((v) => v.day === dayNow && v.doctor_id === doctorId && v.mobile === m && v.patient_first_name.toLowerCase() === first.toLowerCase() && ['waiting', 'held', 'called', 'in_consult', 'not_here'].includes(v.status));
+  if (dup) return dup; // double-tap or same person booking twice: hand back the existing token
   return mutate(s, now, actor, 'issue', () => {
     const day = dayOf(now);
     const key = `${doctorId}|${day}`;
@@ -115,6 +126,8 @@ export const serving = (s, doctorId, now) => visitsOf(s, doctorId, dayOf(now)).f
 
 export function callNext(s, doctorId, now, actor = 'receptionist') {
   doctor(s, doctorId);
+  const justCalled = serving(s, doctorId, now);
+  if (justCalled && justCalled.status === 'called' && justCalled.called_at != null && now - justCalled.called_at < RULES.nextDebounceMs) return justCalled; // double-tap guard
   return mutate(s, now, actor, 'next', () => {
     const cur = serving(s, doctorId, now);
     if (cur) { cur.status = 'done'; cur.done_at = now; log(s, now, cur, 'done', actor); }
@@ -161,7 +174,7 @@ export function skip(s, doctorId, now, actor = 'doctor') {
     const cur = serving(s, doctorId, now) || fail('nobody_serving', 'Nobody is being served');
     if (cur.status !== 'called') fail('already_started', 'Patient is already with the doctor');
     if (cur.recall_round === 0 && !cur.was_recalled) {
-      cur.status = 'not_here'; cur.recall_round = 1; cur.was_recalled = true;
+      cur.status = 'not_here'; cur.skipped_at = now; cur.recall_round = 1; cur.was_recalled = true;
       cur.recall_at_done = doneCount(s, cur.doctor_id, cur.day) + RULES.recallAfterDone;
     } else { cur.status = 'closed'; cur.hold_reason = 'not_here'; }
     log(s, now, cur, 'skip', actor);
@@ -188,6 +201,7 @@ export function cancel(s, visitId, now, actor = 'receptionist') {
     const v = visit(s, visitId);
     if (['done', 'cancelled', 'closed'].includes(v.status)) fail('cannot_cancel', 'Token is already finished');
     if (v.status === 'in_consult') fail('cannot_cancel', 'Patient is with the doctor');
+    if (actor === 'patient' && v.status === 'called') fail('cannot_cancel', 'You have been called. Please go to the room or tell the front desk.');
     v.status = 'cancelled'; log(s, now, v, 'cancel', actor); return v;
   });
 }
@@ -210,14 +224,15 @@ export function postDelay(s, doctorId, minutes, text, now, actor = 'doctor') {
     s.notices.push(n); return n;
   }, { undoable: false });
 }
-export const activeNotice = (s, doctorId) => s.notices.find((n) => n.doctor_id === doctorId && !n.cleared_at) || null;
+export const activeNotice = (s, doctorId, now = Date.now()) => s.notices.find((n) => n.doctor_id === doctorId && !n.cleared_at && dayOf(n.created_at) === dayOf(now)) || null;
 
 export function undo(s, now, actor) {
   const u = s.undo;
   if (!u) fail('nothing_to_undo', 'Nothing to undo');
   if (now - u.at > RULES.undoMs) fail('undo_expired', 'Undo is only possible for 5 seconds');
   if (actor && u.actor !== actor) fail('undo_not_yours', 'Only the person who did it can undo');
-  s.visits = u.snap.visits; s.counters = u.snap.counters; s.notices = u.snap.notices; s.announce = u.snap.announce;
+  for (const [id, v] of Object.entries(s.visits)) if (v.day === u.snap.day) delete s.visits[id];
+  Object.assign(s.visits, u.snap.visits); s.counters = u.snap.counters; s.notices = u.snap.notices; s.announce = u.snap.announce;
   s.undo = null; s.version++;
   s.log.push({ action: `undo:${u.action}`, actor: actor || u.actor, at: now });
   return u.action;
@@ -229,22 +244,27 @@ export function minutesPerPatient(s, doctorId, now) {
   const done = visitsOf(s, doctorId, dayOf(now)).filter((v) => v.status === 'done' && v.done_at).sort((a, b) => a.done_at - b.done_at).slice(-RULES.sampleSize);
   if (done.length < RULES.minSamples) return d.mpp_default;
   const mins = done.map((v) => (v.done_at - (v.began_at || v.called_at || v.created_at)) / 60000).sort((a, b) => a - b);
+  const real = mins.filter((m) => m >= 1);
+  if (real.length < RULES.minSamples) return d.mpp_default;
+  mins.length = 0; mins.push(...real);
   const mid = Math.floor(mins.length / 2);
   const med = mins.length % 2 ? mins[mid] : (mins[mid - 1] + mins[mid]) / 2;
-  return Math.max(1, med);
+  return Math.max(2, med);
 }
 
 export function estimate(s, visitId, now) {
   const v = visit(s, visitId);
+  if (v.day !== dayOf(now) && ['waiting', 'held', 'not_here', 'called', 'in_consult'].includes(v.status)) return { state: 'expired', ahead: 0, low: 0, high: 0 };
   if (v.status === 'called' || v.status === 'in_consult') return { state: 'your_turn', ahead: 0, low: 0, high: 0 };
   if (v.status === 'done') return { state: 'done', ahead: 0, low: 0, high: 0 };
   if (['cancelled', 'closed'].includes(v.status)) return { state: v.status, ahead: 0, low: 0, high: 0 };
   if (v.status === 'not_here') return { state: 'not_here', ahead: 0, low: 0, high: 0 };
   if (v.status === 'held') return { state: 'held', ahead: 0, low: 0, high: 0 };
-  const q = order(s, v.doctor_id, now);
+  return estimateIn(s, v, order(s, v.doctor_id, now), minutesPerPatient(s, v.doctor_id, now), now);
+}
+function estimateIn(s, v, q, mpp, now) {
   const ahead = q.findIndex((x) => x.id === v.id);
-  const mpp = minutesPerPatient(s, v.doctor_id, now);
-  const n = activeNotice(s, v.doctor_id);
+  const n = activeNotice(s, v.doctor_id, now);
   const delay = n ? n.minutes_late : 0;
   const low = Math.round(ahead * mpp * RULES.lowMul + delay);
   const high = Math.round(ahead * mpp * RULES.highMul + delay);
@@ -258,9 +278,9 @@ export function patientView(s, visitId, now) {
   if (!v) return null;
   const d = s.doctors.find((x) => x.id === v.doctor_id);
   const e = estimate(s, v.id, now);
-  const n = activeNotice(s, v.doctor_id);
+  const n = activeNotice(s, v.doctor_id, now);
   const cur = serving(s, v.doctor_id, now);
-  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0 };
+  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, hold_reason: v.status === 'held' ? v.hold_reason : null, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0 };
 }
 
 // TV view: token numbers only.
@@ -269,7 +289,7 @@ export function tvView(s, now) {
     clinic: s.clinic.name, theme: s.clinic.theme_colour,
     doctors: s.doctors.filter((d) => d.active).map((d) => {
       const cur = serving(s, d.id, now);
-      const n = activeNotice(s, d.id);
+      const n = activeNotice(s, d.id, now);
       return { id: d.id, name: d.name, room: d.room, serving: cur ? cur.token_no : null, next: order(s, d.id, now).slice(0, 3).map((v) => ({ token: v.token_no, lane: v.priority !== 'none' ? v.priority : null })), notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, announce: s.announce[d.id] || 0 };
     }),
   };
@@ -289,7 +309,7 @@ export function summary(s, doctorId, now) {
   };
 }
 
-const csvCell = (x) => { const t = x == null ? '' : String(x); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const csvCell = (x) => { let t = x == null ? '' : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^[0-9]+$/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 export function exportCsv(s, day) {
   const hhmm = (ms) => (ms ? new Date(ms + IST_MS).toISOString().slice(11, 16) : '');
   const rows = [['day', 'doctor', 'token', 'name', 'mobile', 'source', 'priority', 'status', 'arrived', 'called', 'done']];
@@ -320,11 +340,12 @@ export function staffView(s, doctorId, now) {
   const cur = serving(s, doctorId, now);
   const vs = visitsOf(s, doctorId, day);
   const q = order(s, doctorId, now);
+  const mppNow = minutesPerPatient(s, doctorId, now);
   return {
     id: d.id, name: d.name, room: d.room, mpp: Math.round(minutesPerPatient(s, doctorId, now) * 10) / 10,
     serving: cur ? row(cur) : null, serving_status: cur ? cur.status : null,
-    waiting: q.map((v, i) => ({ ...row(v), ahead: i, ...(() => { const e = estimate(s, v.id, now); return { low: e.low, high: e.high }; })() })),
+    waiting: q.map((v, i) => ({ ...row(v), ahead: i, ...(() => { const e = estimateIn(s, v, q, mppNow, now); return { low: e.low, high: e.high }; })() })),
     held: vs.filter((v) => v.status === 'held').map(row), missed: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').map(row),
-    notice: activeNotice(s, doctorId), summary: summary(s, doctorId, now),
+    notice: activeNotice(s, doctorId, now), summary: summary(s, doctorId, now),
   };
 }
