@@ -9,6 +9,7 @@
 
 
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/apple.css">
 </head>
 <body>
 <header class="hdr">
@@ -16,25 +17,26 @@
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
 <section class="hero"><div class="hero-in">
+  <canvas class="orb orb-sm" id="orbh"></canvas>
   <div class="tag" data-i18n="live_tag">Live queue</div>
   <h2 class="hl"><span data-i18n="hero_a">Your turn,</span><br><em data-i18n="hero_b">live on your phone.</em></h2>
+  <div id="mine"></div>
   <div id="docs"></div>
-  <a class="btn cta" href="/book" data-i18n="book_token">Book a token</a>
-  <ul class="ticks"><li data-i18n="trust1">No app to download</li><li data-i18n="t_lang">Hindi + English</li><li data-i18n="t_wa">WhatsApp link</li></ul>
+  <ul class="ticks hidden"><li data-i18n="trust1">No app to download</li><li data-i18n="t_lang">Hindi + English</li><li data-i18n="t_wa">WhatsApp link</li></ul>
 </div></section>
 <div class="wrap">
   <div class="card">
     <h2 data-i18n="about_h">Clinic</h2>
     <div class="kv" id="info"></div>
   </div>
-  <div class="card">
-    <h2 data-i18n="staff_h">Clinic staff</h2>
-    <div class="stafflinks"><a href="/desk" data-i18n="reception">Reception</a><a href="/doctor" data-i18n="doctor">Doctor</a><a href="/tv" data-i18n="tv_display">Waiting room TV</a></div>
-  </div>
   <div class="footer"><span data-i18n="demo_note">Demo clinic</span> &middot; <span data-i18n="pwd_by">Powered by Vaari</span></div>
+  <div class="stafffoot"><a href="/desk" data-i18n="reception">Reception</a><a href="/doctor" data-i18n="doctor">Doctor</a><a href="/tv" data-i18n="tv_display">Waiting room TV</a></div>
 </div>
+<div class="ctabar"><a class="btn cta" href="/book" data-i18n="book_token">Book a token</a></div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
+<script src="/motion.js" defer></script>
+<script src="/orb.js" defer></script>
 <script>
 const IC = { pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', ph: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', cl: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', tr: '<path d="M4 5h9M8.5 3v2M6 5c.5 4 3 7 6 8M12 5c-.5 4-3 7-6.5 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>' };
 const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[ic]}</svg><div>${API.esc(val)}<small>${label}</small></div>` : '';
@@ -48,6 +50,7 @@ const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[
     row('ph', t('phone'), cfg.phone),
     row('tr', t('languages'), cfg.languages),
   ].join('');
+  try { const m = JSON.parse(localStorage.getItem('clinic.mytoken') || 'null'); if (m && m.id) document.getElementById('mine').innerHTML = `<a class="mine" href="/p/${API.esc(m.id)}"><span><small>${t('your_token')}</small><b>${API.esc(String(m.token))}</b></span><span class="mt">${API.esc(m.doctor || '')}<small>${t('track_live')} \u203A</small></span></a>`; } catch (e) {}
   API.live(async () => {
     const v = await API.call('/api/tv', { auth: false });
     const old = {}; document.querySelectorAll('[data-doc]').forEach((e) => { old[e.dataset.doc] = e.dataset.v; });
