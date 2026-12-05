@@ -44,3 +44,22 @@ test('accidental fast Done taps do not drag estimate below 2 minutes', () => {
   for (let i = 0; i < 5; i++) { E.issueToken(s, mk('F' + i), t); t += 8000; E.callNext(s, 'a', t); t += 3000; E.markDone(s, 'a', t); }
   assert.ok(E.minutesPerPatient(s, 'a', t) >= 2);
 });
+
+test('walk-in without a phone is allowed for reception, never for self-booking; two phoneless walk-ins are distinct', () => {
+  const s = demoState();
+  const a = E.issueToken(s, { doctorId: 'a', name: 'Dadi', mobile: '', source: 'walk_in' }, T);
+  const b = E.issueToken(s, { doctorId: 'a', name: 'Dadi', mobile: '', source: 'walk_in' }, T + 50);
+  assert.notEqual(a.id, b.id);
+  assert.throws(() => E.issueToken(s, { doctorId: 'a', name: 'X', mobile: '', source: 'booked', slotTime: T, actor: 'patient' }, T), /mobile/i);
+  assert.throws(() => E.issueToken(s, { doctorId: 'a', name: 'X', mobile: '123' }, T), /mobile/i);
+});
+test('rating only after done, 1-5, shows in summary', () => {
+  const s = demoState();
+  const v = E.issueToken(s, mk('Rate'), T);
+  assert.throws(() => E.rate(s, v.id, 5, T + 1), /after your visit/);
+  E.callNext(s, 'a', T + 2); E.markDone(s, 'a', T + 60000 * 5);
+  assert.throws(() => E.rate(s, v.id, 9, T + 400000), /1 to 5/);
+  E.rate(s, v.id, 4, T + 400000);
+  assert.equal(E.patientView(s, v.id, T + 400000).stars, 4);
+  assert.deepEqual(E.summary(s, 'a', T + 400000).rating, { avg: 4, n: 1 });
+});

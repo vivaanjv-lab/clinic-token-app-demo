@@ -96,7 +96,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
 
     if (m === 'GET' && p === '/api/tv') return json(res, 200, E.tvView(state, now));
 
-    let mm = p.match(/^\/api\/p\/([A-Za-z0-9]{6,40})(\/cancel)?$/);
+    let mm = p.match(/^\/api\/p\/([A-Za-z0-9]{6,40})(\/cancel|\/rate)?$/);
     if (mm) {
       const v = state.visits[mm[1]];
       if (!v) return json(res, 404, { error: 'no_visit', message: 'Token not found' });
@@ -107,6 +107,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
         let t = viewCache.map.get(v.id); if (!t) { t = JSON.stringify(E.patientView(state, v.id, now)); viewCache.map.set(v.id, t); }
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(t);
       }
+      if (m === 'POST' && mm[2] === '/rate') { const b = await readBody(req); E.rate(state, v.id, b.stars, now); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
       if (m === 'POST' && mm[2]) { E.cancel(state, v.id, now, 'patient'); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
     }
 

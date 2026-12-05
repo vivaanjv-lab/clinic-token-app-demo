@@ -68,7 +68,7 @@ const shots = [
   { name: 'index', url: '/', w: 390, h: 844 },
   { name: 'index-hi', url: '/', w: 390, h: 844, lang: 'hi' },
   { name: 'book', url: '/book', w: 390, h: 844 },
-  { name: 'book2', url: '/book', w: 390, h: 844, click: 'label' },
+  { name: 'book2', url: '/book', w: 390, h: 844, click: '#doctorPick label' },
   { name: 'patient', url: `/p/${VID}`, w: 390, h: 844 },
   { name: 'tv', url: '/tv', w: 1280, h: 760 },
   { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },

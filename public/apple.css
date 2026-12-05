@@ -200,3 +200,12 @@ body:has(.ctabar) .wrap{padding-bottom:120px}
 .tv-clock{margin-left:16px!important}
 .soundhint{text-align:center;color:#98989F;font-size:15px;padding:8px}
 .hidden{display:none!important}
+
+/* ===== round 3 ===== */
+html.big{font-size:112.5%}
+html.big body{font-size:18px}html.big .hl{font-size:clamp(36px,10vw,48px)!important}html.big button,html.big .btn{font-size:18px}
+.stars{display:flex;gap:6px;justify-content:center;margin:6px 0 4px}
+.stars button{background:transparent!important;color:rgba(120,120,128,.35)!important;font-size:38px;padding:4px 6px;line-height:1;box-shadow:none}
+.stars button.on{color:#FF9F0A!important;transform:scale(1.08)}
+.privacy{color:var(--mut);font-size:12.5px;text-align:center;margin:6px 8px 0}
+.bigbtn{font-weight:700}

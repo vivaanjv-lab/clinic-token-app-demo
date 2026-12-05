@@ -184,6 +184,17 @@ export function skip(s, doctorId, now, actor = 'doctor') {
   });
 }
 
+// Patient rates the visit once it is done (1-5). Feeds the doctor's rating stat; no free text, so nothing personal is stored.
+export function rate(s, visitId, stars, now) {
+  const n = Math.round(Number(stars));
+  if (!(n >= 1 && n <= 5)) fail('bad_rating', 'Rating must be 1 to 5');
+  return mutate(s, now, 'patient', 'rate', () => {
+    const v = visit(s, visitId);
+    if (v.status !== 'done') fail('cannot_rate', 'You can rate after your visit');
+    v.stars = n; return v;
+  });
+}
+
 export function hold(s, visitId, reason, now, actor = 'receptionist') {
   return mutate(s, now, actor, 'hold', () => {
     const v = visit(s, visitId);
@@ -282,7 +293,7 @@ export function patientView(s, visitId, now) {
   const e = estimate(s, v.id, now);
   const n = activeNotice(s, v.doctor_id, now);
   const cur = serving(s, v.doctor_id, now);
-  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, hold_reason: v.status === 'held' ? v.hold_reason : null, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0 };
+  return { clinic: s.clinic.name, theme: s.clinic.theme_colour, doctor: d.name, room: d.room, token: v.token_no, first_name: v.patient_first_name, status: v.status, hold_reason: v.status === 'held' ? v.hold_reason : null, ...e, notice: n ? { text: n.text, minutes_late: n.minutes_late } : null, now_serving: cur ? cur.token_no : null, announce: s.announce[v.doctor_id] || 0, stars: v.stars || null };
 }
 
 // TV view: token numbers only.
@@ -308,6 +319,7 @@ export function summary(s, doctorId, now) {
     longest_wait_min: waits.length ? Math.round(Math.max(...waits)) : null,
     not_here: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').length,
     cancelled: vs.filter((v) => v.status === 'cancelled').length,
+    rating: (() => { const r = done.filter((v) => v.stars).map((v) => v.stars); return r.length ? { avg: Math.round((r.reduce((a, b) => a + b, 0) / r.length) * 10) / 10, n: r.length } : null; })(),
   };
 }
 

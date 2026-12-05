@@ -26,6 +26,16 @@
     addEventListener('pageshow', function () { document.body.classList.remove('leaving'); });
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button,.btn') && navigator.vibrate) navigator.vibrate(8); }, true);
+  // Larger text for elderly patients: persists across pages.
+  try {
+    if (localStorage.getItem('clinic.big') === '1') root.classList.add('big');
+    var tools = document.querySelector('.hdr .tools');
+    if (tools && !document.querySelector('.bigbtn')) {
+      var bb = document.createElement('button'); bb.className = 'hbtn bigbtn'; bb.type = 'button'; bb.textContent = 'A\u207A'; bb.setAttribute('aria-label', 'Larger text');
+      bb.onclick = function () { var on = root.classList.toggle('big'); localStorage.setItem('clinic.big', on ? '1' : '0'); };
+      tools.insertBefore(bb, tools.firstChild);
+    }
+  } catch (e) {}
   var h = document.querySelector('.hdr');
   if (h) addEventListener('scroll', function () { h.style.boxShadow = scrollY > 4 ? '0 8px 24px rgba(0,0,0,.08)' : 'none'; }, { passive: true });
 })();
