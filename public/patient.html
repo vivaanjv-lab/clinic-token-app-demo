@@ -3,88 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="topbar">
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div></div>
-  <button class="langbtn" onclick="toggleLang()">हिंदी</button>
-</div>
+<header class="hdr">
+  <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
+</header>
+<div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
 <div class="wrap">
+  <div id="offlineBox" class="offline hidden"></div>
+  <div id="missing" class="card notfound hidden">
+    <h2 id="missH"></h2><p class="muted" id="missP"></p>
+    <a class="btn b-line btn-block" href="/book" data-i18n="book_other">Book a token</a>
+  </div>
+  <div id="main" class="hidden">
   <div id="noticeBox" class="notice hidden"></div>
-  <div class="ticket rise" id="ticket">
-    <span class="notch l"></span><span class="notch r"></span><span class="sheen"></span>
-    <div class="lbl"><span data-i18n="your_token">Your token</span></div>
+  <div class="ticket" id="ticket">
+    <div class="eyebrow"><span data-i18n="your_token">Your token</span></div>
     <div class="big" id="tokNo">&ndash;</div>
     <div class="who" id="docName"></div>
-    <div id="banner" class="banner info"></div>
+    <div id="banner" class="banner"></div>
   </div>
-  <div class="card rise" style="--i:1">
-    <div class="steps" id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
+  <div class="card">
+    <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
   </div>
-  <div class="card rise" style="--i:2">
-    <div class="stats">
-      <div class="stat"><div class="n skel" id="nowServing">–</div><div class="l" data-i18n="now_serving">Now serving</div></div>
-      <div class="stat"><div class="n skel" id="ahead">–</div><div class="l" id="aheadLbl" data-i18n="ahead_you">people ahead of you</div></div>
-      <div class="stat"><div class="n skel" id="wait">–</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
+  <div class="card">
+    <div class="pstats">
+      <div><div class="n skel" id="nowServing">&ndash;</div><div class="l" data-i18n="now_serving">Now serving</div></div>
+      <div><div class="n skel" id="ahead">&ndash;</div><div class="l" id="aheadLbl" data-i18n="ahead_you">people ahead of you</div></div>
+      <div><div class="n skel" id="wait">&ndash;</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
     </div>
   </div>
-  <div class="card center rise" style="--i:3" id="cancelCard">
-    <button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button>
+  <div class="center" id="cancelCard"><button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button></div>
+  <div class="footer" id="updated"></div>
   </div>
-  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a><br><span class="powered" data-i18n="pwd_by">Powered by Vaari</span></div>
+  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
 </div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
 <script>
 const visitId = location.pathname.split('/p/')[1] || '';
 paintTheme();
-
-function bannerClass(state) {
-  return { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' }[state] || 'info';
-}
-
-function setStat(id, val) {
-  const el = document.getElementById(id);
-  el.classList.remove('skel');
-  if (el.textContent !== String(val)) { el.textContent = val; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
-}
+const $ = (id) => document.getElementById(id);
+const cls = { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' };
+function setStat(id, val) { const el = $(id); el.classList.remove('skel'); el.textContent = val; }
+function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').classList.remove('hidden'); $('missH').textContent = t(h); $('missP').textContent = t(p); }
 
 async function refresh() {
-  const v = await API.call('/api/p/' + encodeURIComponent(visitId), { auth: false });
+  let v;
+  try { v = await API.call('/api/p/' + encodeURIComponent(visitId), { auth: false }); }
+  catch (e) { if (e.status === 404 || e.status === 400) { showMissing('nf_h', 'nf_p'); return; } throw e; }
   if (!v) return;
-  if (v.theme) document.documentElement.style.setProperty('--theme', v.theme);
-  document.getElementById('clinicName').textContent = v.clinic;
-  document.getElementById('docName').textContent = v.doctor + (v.room ? ' · ' + t('room') + ' ' + v.room : '');
-  document.getElementById('tokNo').textContent = v.token;
+  if (v.state === 'expired') { showMissing('ex_h', 'ex_p'); return; }
+  $('missing').classList.add('hidden'); $('main').classList.remove('hidden');
+  $('clinicName').textContent = v.clinic;
+  $('docName').textContent = v.doctor + (v.room ? ' \u00b7 ' + t('room') + ' ' + v.room : '');
+  $('tokNo').textContent = v.token;
   const st = v.status === 'waiting' ? v.state : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status;
-  const b = document.getElementById('banner');
-  b.className = 'banner ' + bannerClass(v.state === 'waiting' && v.status === 'waiting' ? 'waiting' : v.state);
-  b.textContent = t('st_' + st);
-  document.getElementById('ticket').classList.toggle('turn', st === 'your_turn');
-  setStat('nowServing', v.now_serving || '–');
-  setStat('ahead', v.status === 'waiting' ? v.ahead : '–');
-  setStat('wait', v.status !== 'waiting' ? '–' : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}–${v.high} ${t('minutes')}`));
-  const n = document.getElementById('noticeBox');
+  const b = $('banner');
+  b.className = 'banner ' + (cls[v.state === 'waiting' && v.status === 'waiting' ? 'waiting' : st] || 'info');
+  let extra = '';
+  if (v.status === 'held') extra = `<small>${v.hold_reason ? t('held_why') + ': ' + API.esc(v.hold_reason) : t('held_noreason')}</small><small>${t('held_do')}</small>`;
+  else if (v.status === 'not_here' || v.status === 'closed') extra = `<small>${t('not_here_do')}</small>`;
+  b.innerHTML = API.esc(t('st_' + st)) + extra;
+  $('ticket').classList.toggle('turn', st === 'your_turn');
+  setStat('nowServing', v.now_serving || '\u2013');
+  setStat('ahead', v.status === 'waiting' ? v.ahead : '\u2013');
+  setStat('wait', v.status !== 'waiting' ? '\u2013' : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}\u2013${v.high} ${t('minutes')}`));
+  const n = $('noticeBox');
   if (v.notice) { n.classList.remove('hidden'); n.textContent = (v.notice.text || '') + (v.notice.minutes_late ? ` (+${v.notice.minutes_late} ${t('minutes')})` : ''); }
   else n.classList.add('hidden');
-  const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult' || v.state === 'your_turn') ? 2 : (v.state === 'come_now' || v.state === 'start_leaving' ? 1 : 1);
+  const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult') ? 2 : 1;
   document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
-  document.getElementById('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
+  $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
+  $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
   if (v.state === 'your_turn') chime();
 }
 
-document.getElementById('cancelBtn').onclick = async () => {
+$('cancelBtn').onclick = async () => {
+  const ok = await confirmDialog(t('confirm_cancel_h'), t('confirm_cancel_p'), t('yes_cancel'), t('keep_token'));
+  if (!ok) return;
   try { await API.call(`/api/p/${encodeURIComponent(visitId)}/cancel`, { method: 'POST', auth: false }); refresh(); }
-  catch (e) { alert(e.message); }
+  catch (e) { alert(e.message || t('cancel_failed')); }
 };
 
-API.live(refresh);
+API.live(refresh, (off, last) => {
+  const o = $('offlineBox');
+  o.classList.toggle('hidden', !off);
+  if (off) o.textContent = fill(t('offline_last'), { time: last ? hhmm(last) : '--:--' });
+});
+// the browser also reports connectivity directly, so show the notice at once when it drops
+window.addEventListener('offline', () => { const o = $('offlineBox'); o.classList.remove('hidden'); o.textContent = fill(t('offline_last'), { time: API.lastOk ? hhmm(API.lastOk) : '--:--' }); });
 </script>
 </body>
 </html>
