@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A5F5E">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<title>Sharma Clinic</title>
+<title>Sharma Family Clinic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="hdr ">
-  <div class="row"><span class="logo" id="logo">S</span><div><h1 id="clinicName">Sharma Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
-  <div class="chips"><span class="chip" id="chipOpen"><i class="d"></i><span>Open now</span></span><span class="chip"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="chipHours"></span></span></div>
+<header class="hdr">
+  <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
+<div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
 <div class="wrap">
   <div class="card">
     <div class="eyebrow" style="margin-bottom:10px" data-i18n="q_status">Queue now</div>
     <div id="docs"></div>
-    <a class="btn btn-block b-amber" href="/book" data-i18n="book_token">Book a token</a>
+    <a class="btn btn-block" href="/book" data-i18n="book_token">Book a token</a>
   </div>
   <div class="card">
     <h2 data-i18n="about_h">Clinic</h2>
@@ -34,7 +34,7 @@
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
 <script>
-const IC = { pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', ph: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', cl: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', tr: '<path d="M4 5h9M8.5 3v2M6 5c.5 4 3 7 6 8M12 5c-.5 4-3 7-6.5 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>', id: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h5M7 14h3"/>' };
+const IC = { pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', ph: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', cl: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', tr: '<path d="M4 5h9M8.5 3v2M6 5c.5 4 3 7 6 8M12 5c-.5 4-3 7-6.5 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>' };
 const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[ic]}</svg><div>${API.esc(val)}<small>${label}</small></div>` : '';
 (async () => {
   const cfg = await paintTheme();
@@ -45,14 +45,13 @@ const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[
     row('pin', t('address'), cfg.address),
     row('ph', t('phone'), cfg.phone),
     row('tr', t('languages'), cfg.languages),
-    row('id', t('reg'), cfg.reg_no),
   ].join('');
   API.live(async () => {
     const v = await API.call('/api/tv', { auth: false });
     document.getElementById('docs').innerHTML = v.doctors.map((d) => {
       const c = cfg.doctors.find((x) => x.id === d.id) || {};
-      return `<div class="doc"><span class="ava">${API.esc(initials(d.name))}</span><div><b>${API.esc(d.name)}</b><span class="s">${API.esc([c.qual, c.speciality].filter(Boolean).join(' \u00b7 '))}${d.room ? ' · ' + t('room') + ' ' + API.esc(d.room) : ''}</span></div>
-      <div class="now"><i>${t('now_serving')}</i><strong>${d.serving != null ? d.serving : '–'}</strong></div></div>`;
+      return `<div class="doc"><span class="ava">${API.esc(c.initials || initials(d.name))}</span><div><b>${API.esc(d.name)}</b><span class="s">${API.esc([c.qual, c.speciality].filter(Boolean).join(' \u00b7 '))}</span><span class="s">${d.room ? t('room') + ' ' + API.esc(d.room) : ''}</span></div>
+      <div class="now"><i>${t('now_serving')}</i><strong>${d.serving != null ? d.serving : '\u2013'}</strong></div></div>`;
     }).join('');
   });
 })();
