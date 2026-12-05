@@ -3,19 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d4a">
 <title>Now serving</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="tv">
-<div class="tv-head">
-  <h1 id="clinicName">Clinic</h1>
+<div class="tv-bar">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div></div>
+  <div class="tv-clock"><b id="clock">--:--</b><span id="dateStr"></span></div>
 </div>
 <div class="tv-grid" id="grid"></div>
+<div class="tv-foot" data-i18n="tv_foot">Please wait for your token number to appear</div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
 <script>
 const lastAnnounce = {};
-paintTheme();
+paintTheme().then((c) => { if (c) document.getElementById('clinicTimings').textContent = c.timings || ''; });
+function tick() {
+  const d = new Date();
+  document.getElementById('clock').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('dateStr').textContent = d.toLocaleDateString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+tick(); setInterval(tick, 20000);
 
 async function refresh() {
   const v = await API.call('/api/tv', { auth: false });
@@ -27,18 +37,15 @@ async function refresh() {
     if (lastAnnounce[d.id] === undefined) lastAnnounce[d.id] = d.announce;
     if (changed) { lastAnnounce[d.id] = d.announce; setTimeout(chime, 50); }
     return `<div class="tv-card">
-      <h2>${API.esc(d.name)}</h2>
-      <div class="room">${d.room ? t('room') + ' ' + API.esc(d.room) : ''}</div>
+      <div class="dr"><h2>${API.esc(d.name)}</h2>${d.room ? `<span class="room">${t('room')} ${API.esc(d.room)}</span>` : ''}</div>
       <div class="tv-now-label">${t('now_serving')}</div>
-      <div class="tv-now ${changed ? 'flash' : ''}">${d.serving != null ? d.serving : '–'}</div>
-      <div class="tv-now-label" style="margin-top:10px">${t('next_up')}</div>
-      <div class="tv-next">${d.next.length ? d.next.map((n) => `<div class="nx">${n.token}${n.lane ? ' ★' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">–</div>`}</div>
+      <div class="tv-now ${changed ? 'flash' : ''}">${d.serving != null ? d.serving : '\u2013'}</div>
+      <div class="tv-now-label" style="margin-top:14px">${t('next_up')}</div>
+      <div class="tv-next">${d.next.length ? d.next.map((n) => `<div class="nx">${n.token}${n.lane ? ' \u2605' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">\u2013</div>`}</div>
       ${d.notice ? `<div class="tv-notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : ''}
     </div>`;
   }).join('');
 }
-
-// Browsers block audio until a user gesture; first tap unlocks the chime.
 document.body.addEventListener('click', () => { chime(); }, { once: true });
 API.live(refresh);
 </script>
