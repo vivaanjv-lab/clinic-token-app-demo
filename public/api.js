@@ -52,3 +52,24 @@ function chime() {
     tone(880, 0, 0.5); tone(660, 0.18, 0.6);
   } catch { /* audio blocked until a tap */ }
 }
+
+// ---- shared header + helpers ----
+const initials = (n) => String(n).replace(/^Dr\.?\s*/i, '').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+function istHour() { const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000); return d.getHours() + d.getMinutes() / 60; }
+function isOpen(cfg) { const h = istHour(); return (cfg.hours || []).some(([a, b]) => h >= a && h < b); }
+function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : vars[k])); }
+const _paintTheme = paintTheme;
+paintTheme = async function () {
+  const cfg = await _paintTheme();
+  if (!cfg) return cfg;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('clinicName', cfg.name);
+  set('logo', (cfg.name || 'C')[0].toUpperCase());
+  const sub = document.getElementById('clinicSub');
+  if (sub && !sub.textContent) sub.textContent = [...new Set(cfg.doctors.map((d) => d.speciality).filter(Boolean))].join(' & ');
+  const open = isOpen(cfg);
+  const chip = document.getElementById('chipOpen');
+  if (chip) { chip.classList.toggle('closed', !open); chip.lastElementChild.textContent = open ? t('open_chip') : t('closed_chip'); }
+  set('chipHours', cfg.timings || '');
+  return cfg;
+};
