@@ -95,3 +95,23 @@ function confirmDialog(title, text, yes, no) {
     w.querySelector('button').focus();
   });
 }
+
+// Split-flap token display. flap(el, '16') builds tiles; changed digits flip.
+function flap(el, val) {
+  const v = String(val == null || val === '' ? '--' : val).padStart(2, '0');
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (el.dataset.v === v) return;
+  const old = el.dataset.v; el.dataset.v = v;
+  if (!old || el.children.length !== v.length) { el.innerHTML = [...v].map((c) => `<span class="fl">${API.esc(c)}</span>`).join(''); return; }
+  [...v].forEach((c, i) => {
+    const tile = el.children[i];
+    if (tile.textContent === c) return;
+    if (calm) { tile.textContent = c; return; }
+    tile.classList.add('flip');
+    setTimeout(() => { tile.textContent = c; }, 200);
+    setTimeout(() => tile.classList.remove('flip'), 460);
+  });
+}
+
+// Restore a flap's previous value after its container was re-rendered, so the next flap() animates.
+function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl">${API.esc(c)}</span>`).join(''); }
