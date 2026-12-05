@@ -26,7 +26,34 @@
   <div id="app" class="hidden">
     <div id="noticeBox"></div>
 
+    <div class="tabs" id="docTabs"></div>
+
+    <div class="cols">
+    <div>
     <div class="card">
+      <div class="eyebrow center" data-i18n="now_serving">Now serving</div>
+      <div class="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="pg" id="ringPg" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div class="no" id="servingTok">–</div></div>
+      <div class="who2" id="servingName"></div>
+      <div class="cap" id="waitingCap"></div>
+      <div class="btn-row">
+        <button id="newTokBtn" class="b-amber" type="button">+ <span data-i18n="new_token">New token</span></button>
+        <button id="nextBtn" data-i18n="call_next">Call next</button>
+      </div>
+      <div class="btn-row">
+        <button id="beginBtn" class="btn-muted" data-i18n="begin">Begin consult</button>
+        <button id="doneBtn" class="btn-ghost" data-i18n="done">Done</button>
+        <button id="skipBtn" class="btn-danger" data-i18n="skip">Not here</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="waiting_q">Waiting queue</h2>
+      <input id="holdReason" maxlength="80" data-i18n-ph="hold_reason_ph" placeholder="Reason for hold (shown to the patient)" style="margin-bottom:8px">
+      <ul class="queue" id="queueList"></ul>
+    </div>
+
+    </div>
+    <div>
+    <div class="card" id="issueCard">
       <h2 data-i18n="issue_token">Issue token</h2>
       <label class="f" data-i18n="choose_doctor">Choose doctor</label>
       <select id="doctorSel"></select>
@@ -59,18 +86,6 @@
       </div>
     </div>
 
-    <div class="tabs" id="docTabs"></div>
-
-    <div class="card">
-      <h2><span data-i18n="serving">Serving</span>: <span id="servingTok" class="tok" style="display:inline-grid;vertical-align:middle">–</span> <span id="servingName"></span></h2>
-      <div class="btn-row">
-        <button id="nextBtn" data-i18n="call_next">Call next</button>
-        <button id="beginBtn" class="btn-muted" data-i18n="begin">Begin consult</button>
-        <button id="doneBtn" class="btn-ghost" data-i18n="done">Done</button>
-        <button id="skipBtn" class="btn-danger" data-i18n="skip">Not here</button>
-      </div>
-    </div>
-
     <div class="card">
       <h2 data-i18n="delay_notice">Post a delay notice</h2>
       <div class="btn-row">
@@ -78,12 +93,6 @@
         <input id="delayText" placeholder="Doctor is running late" style="flex:2">
         <button id="delayBtn" class="btn-muted" data-i18n="post">Post</button>
       </div>
-    </div>
-
-    <div class="card">
-      <h2 data-i18n="waiting_q">Waiting queue</h2>
-      <input id="holdReason" maxlength="80" data-i18n-ph="hold_reason_ph" placeholder="Reason for hold (shown to the patient)" style="margin-bottom:8px">
-      <ul class="queue" id="queueList"></ul>
     </div>
 
     <div class="card">
@@ -97,6 +106,8 @@
       <h2 data-i18n="today">Today</h2>
       <div class="stats" id="stats"></div>
       <a class="btn b-line btn-block" href="/api/export.csv" id="csvLink" data-i18n="export_csv">Download today's list (CSV)</a>
+    </div>
+    </div>
     </div>
   </div>
 </div>
@@ -176,14 +187,17 @@ async function refresh() {
   document.getElementById('servingTok').textContent = d.serving ? d.serving.token : '–';
   document.getElementById('servingName').textContent = d.serving ? d.serving.name + (d.serving_status === 'called' ? ' (' + t('called_st') + ')' : '') : '';
 
+  { const sm = d.summary, tot = sm.seen + sm.waiting + (d.serving ? 1 : 0);
+    document.getElementById('ringPg').setAttribute('stroke-dashoffset', String(276.5 * (1 - (tot ? sm.seen / tot : 0))));
+    document.getElementById('waitingCap').textContent = sm.waiting + ' ' + t('waiting_lc'); }
   const nb = document.getElementById('noticeBox');
   nb.innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
 
   const q = document.getElementById('queueList');
   q.innerHTML = d.waiting.length ? d.waiting.map((v, vi) => row(v, `
-    <button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
+    ${notifyLink(v)}<button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
-    `${v.ahead > 0 ? '~' + v.low + '-' + v.high + ' ' + t('minutes') : ''}`, vi)).join('')
+    `${v.ahead + ' ' + t('ahead_n') + ' · ~' + (v.ahead > 0 ? v.low + '-' + v.high : 0) + ' ' + t('minutes')}`, vi)).join('')
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
 
   document.getElementById('heldList').innerHTML = d.held.map((v, vi) => row(v, `
@@ -208,6 +222,11 @@ async function refresh() {
   } else ub.classList.add('hidden');
 }
 
+function notifyLink(v) {
+  const link = location.origin + '/p/' + v.id;
+  const msg = fill(v.ahead === 0 ? t('notify_now') : t('notify_msg'), { clinic: cfg.name, tok: v.token, ahead: v.ahead, min: v.high || 0, link });
+  return `<a class="btn notify sm" target="_blank" rel="noopener" href="https://wa.me/91${API.esc(v.mobile)}?text=${encodeURIComponent(msg)}">${t('notify')}</a>`;
+}
 function row(v, actions, extra, i = 0) {
   const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
   return `<li style="--i:${i}"><div class="tok ${v.status === 'held' ? 'held' : ''}">${v.token}</div>
@@ -220,6 +239,7 @@ window.act = async (path, visitId, reason) => {
   if (path === '/api/cancel' && !(await confirmDialog(t('sure_cancel'), '', t('yes_cancel'), t('keep_token')))) return;
   try { await API.call(path, { method: 'POST', body: { visitId, ...(reason ? { reason } : {}) } }); refresh(); } catch (e) { alert(e.message); }
 };
+document.getElementById('newTokBtn').onclick = () => { document.getElementById('issueCard').scrollIntoView({ behavior: 'smooth' }); document.getElementById('name').focus(); };
 document.getElementById('nextBtn').onclick = () => post('/api/next');
 document.getElementById('beginBtn').onclick = () => post('/api/begin');
 document.getElementById('doneBtn').onclick = () => post('/api/done');
