@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Book a token</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -13,11 +14,11 @@
   <button class="langbtn" onclick="toggleLang()">हिंदी</button>
 </div>
 <div class="wrap">
-  <h2 class="page-title" data-i18n="book_token">Book a token</h2>
-  <p class="page-sub" data-i18n="book_sub">Choose your doctor and we will hold your place in line.</p>
-  <div class="card" id="formCard">
+  <h2 class="page-title rise" data-i18n="book_token">Book a token</h2>
+  <p class="page-sub rise" style="--i:1" data-i18n="book_sub">Choose your doctor and we will hold your place in line.</p>
+  <div class="card rise" style="--i:2" id="formCard">
     <label data-i18n="choose_doctor">Choose doctor</label>
-    <select id="doctorSel"></select>
+    <div class="docpick" id="doctorPick"></div>
     <label data-i18n="your_name">Patient name</label>
     <input id="name" autocomplete="name">
     <label data-i18n="mobile">Mobile number (10 digits)</label>
@@ -30,10 +31,10 @@
       <option value="disability" data-i18n="prio_disability">Disability</option>
     </select>
     <div class="err" id="err"></div>
-    <button class="btn-block" id="go" data-i18n="get_token">Get my token</button>
+    <button class="btn-block" id="go"><span id="goTxt" data-i18n="get_token">Get my token</span></button>
   </div>
   <div class="hidden" id="doneCard">
-    <div class="ticket center"><div class="lbl" data-i18n="token_ready">Your token is ready</div>
+    <div class="ticket center rise"><span class="notch l"></span><span class="notch r"></span><span class="sheen"></span><div class="lbl" data-i18n="token_ready">Your token is ready</div>
     <div class="big" id="tokNo"></div>
     <p id="tokDoc" class="who"></p></div>
     <div class="btn-row">
@@ -47,12 +48,23 @@
 <script src="/api.js"></script>
 <script>
 let cfg = null;
+const initials = (n) => n.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 (async () => {
   cfg = await paintTheme();
   if (cfg) {
     document.getElementById('clinicName').textContent = cfg.name;
-    const sel = document.getElementById('doctorSel');
-    sel.innerHTML = cfg.doctors.map((d) => `<option value="${API.esc(d.id)}">${API.esc(d.name)}${d.room ? ' · ' + t('room') + ' ' + API.esc(d.room) : ''}</option>`).join('');
+    const pick = document.getElementById('doctorPick');
+    pick.innerHTML = cfg.doctors.map((d, i) => `
+      <label class="${i === 0 ? 'on' : ''}" data-v="${API.esc(d.id)}">
+        <input type="radio" name="doctor" value="${API.esc(d.id)}" ${i === 0 ? 'checked' : ''}>
+        <span class="ava">${API.esc(initials(d.name.replace(/^Dr\.?\s*/i, '')))}</span>
+        <span class="di"><b>${API.esc(d.name)}</b><span>${d.room ? t('room') + ' ' + API.esc(d.room) : ''}</span></span>
+        <span class="chk"><svg class="ic" viewBox="0 0 24 24"><path d="M5 13l4 4 10-10"/></svg></span>
+      </label>`).join('');
+    pick.querySelectorAll('label').forEach((l) => l.addEventListener('click', () => {
+      pick.querySelectorAll('label').forEach((x) => x.classList.remove('on'));
+      l.classList.add('on');
+    }));
   }
 })();
 
@@ -60,11 +72,15 @@ document.getElementById('go').onclick = async () => {
   const err = document.getElementById('err'); err.textContent = '';
   const name = document.getElementById('name').value.trim();
   const mobile = document.getElementById('mobile').value.trim();
-  if (!name) { err.textContent = t('name_required'); return; }
-  if (!/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); return; }
+  if (!name) { err.textContent = t('name_required'); document.getElementById('name').focus(); return; }
+  if (!/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); document.getElementById('mobile').focus(); return; }
+  const btn = document.getElementById('go');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>';
   try {
+    const doctorId = (document.querySelector('input[name=doctor]:checked') || {}).value || cfg.doctors[0].id;
     const r = await API.call('/api/book', { method: 'POST', auth: false, body: {
-      doctorId: document.getElementById('doctorSel').value, name, mobile,
+      doctorId, name, mobile,
       priority: document.getElementById('priority').value,
     }});
     const link = location.origin + '/p/' + r.id;
@@ -76,7 +92,12 @@ document.getElementById('go').onclick = async () => {
     document.getElementById('waLink').href = 'https://wa.me/91' + mobile + '?text=' + encodeURIComponent(msg);
     document.getElementById('formCard').classList.add('hidden');
     document.getElementById('doneCard').classList.remove('hidden');
-  } catch (e) { err.textContent = e.message; }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    err.textContent = e.message;
+    btn.disabled = false;
+    btn.innerHTML = '<span id="goTxt">' + t('get_token') + '</span>';
+  }
 };
 </script>
 </body>

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -14,24 +15,25 @@
 </div>
 <div class="wrap">
   <div id="noticeBox" class="notice hidden"></div>
-  <div class="ticket">
+  <div class="ticket rise" id="ticket">
+    <span class="notch l"></span><span class="notch r"></span><span class="sheen"></span>
     <div class="lbl"><span data-i18n="your_token">Your token</span></div>
     <div class="big" id="tokNo">&ndash;</div>
     <div class="who" id="docName"></div>
     <div id="banner" class="banner info"></div>
   </div>
-  <div class="card">
+  <div class="card rise" style="--i:1">
     <div class="steps" id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
   </div>
-  <div class="card">
+  <div class="card rise" style="--i:2">
     <div class="stats">
-      <div class="stat"><div class="n" id="nowServing">–</div><div class="l" data-i18n="now_serving">Now serving</div></div>
-      <div class="stat"><div class="n" id="ahead">–</div><div class="l" id="aheadLbl" data-i18n="ahead_you">people ahead of you</div></div>
-      <div class="stat"><div class="n" id="wait">–</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
+      <div class="stat"><div class="n skel" id="nowServing">–</div><div class="l" data-i18n="now_serving">Now serving</div></div>
+      <div class="stat"><div class="n skel" id="ahead">–</div><div class="l" id="aheadLbl" data-i18n="ahead_you">people ahead of you</div></div>
+      <div class="stat"><div class="n skel" id="wait">–</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
     </div>
   </div>
-  <div class="card center" id="cancelCard">
+  <div class="card center rise" style="--i:3" id="cancelCard">
     <button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button>
   </div>
   <div class="footer"><a href="/" data-i18n="back_home">Back to home</a><br><span class="powered" data-i18n="pwd_by">Powered by Vaari</span></div>
@@ -46,6 +48,12 @@ function bannerClass(state) {
   return { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' }[state] || 'info';
 }
 
+function setStat(id, val) {
+  const el = document.getElementById(id);
+  el.classList.remove('skel');
+  if (el.textContent !== String(val)) { el.textContent = val; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+
 async function refresh() {
   const v = await API.call('/api/p/' + encodeURIComponent(visitId), { auth: false });
   if (!v) return;
@@ -53,13 +61,14 @@ async function refresh() {
   document.getElementById('clinicName').textContent = v.clinic;
   document.getElementById('docName').textContent = v.doctor + (v.room ? ' · ' + t('room') + ' ' + v.room : '');
   document.getElementById('tokNo').textContent = v.token;
+  const st = v.status === 'waiting' ? v.state : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status;
   const b = document.getElementById('banner');
   b.className = 'banner ' + bannerClass(v.state === 'waiting' && v.status === 'waiting' ? 'waiting' : v.state);
-  b.textContent = t('st_' + (v.status === 'waiting' ? v.state : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status));
-  document.getElementById('nowServing').textContent = v.now_serving || '–';
-  document.getElementById('ahead').textContent = v.status === 'waiting' ? v.ahead : '–';
-  document.getElementById('wait').textContent = v.status !== 'waiting' ? '–'
-    : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}–${v.high} ${t('minutes')}`);
+  b.textContent = t('st_' + st);
+  document.getElementById('ticket').classList.toggle('turn', st === 'your_turn');
+  setStat('nowServing', v.now_serving || '–');
+  setStat('ahead', v.status === 'waiting' ? v.ahead : '–');
+  setStat('wait', v.status !== 'waiting' ? '–' : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}–${v.high} ${t('minutes')}`));
   const n = document.getElementById('noticeBox');
   if (v.notice) { n.classList.remove('hidden'); n.textContent = (v.notice.text || '') + (v.notice.minutes_late ? ` (+${v.notice.minutes_late} ${t('minutes')})` : ''); }
   else n.classList.add('hidden');

@@ -45,7 +45,7 @@ const chrome = spawn('/usr/bin/google-chrome-stable', [
   '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
   '--remote-debugging-port=9333', 'about:blank',
 ], { stdio: 'ignore' });
-await sleep(2500);
+await sleep(6000);
 
 const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
 const page = list.find((t) => t.type === 'page');
