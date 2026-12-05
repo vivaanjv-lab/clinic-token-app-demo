@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book a token</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="topbar">
-  <div><h1 id="clinicName">Clinic</h1></div>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div></div>
   <button class="langbtn" onclick="toggleLang()">हिंदी</button>
 </div>
 <div class="wrap">
+  <h2 class="page-title" data-i18n="book_token">Book a token</h2>
+  <p class="page-sub" data-i18n="book_sub">Choose your doctor and we will hold your place in line.</p>
   <div class="card" id="formCard">
-    <h2 data-i18n="book_token">Book a token</h2>
     <label data-i18n="choose_doctor">Choose doctor</label>
     <select id="doctorSel"></select>
     <label data-i18n="your_name">Patient name</label>
@@ -30,16 +32,16 @@
     <div class="err" id="err"></div>
     <button class="btn-block" id="go" data-i18n="get_token">Get my token</button>
   </div>
-  <div class="card center hidden" id="doneCard">
-    <p class="muted" data-i18n="your_token">Your token</p>
+  <div class="hidden" id="doneCard">
+    <div class="ticket center"><div class="lbl" data-i18n="token_ready">Your token is ready</div>
     <div class="big" id="tokNo"></div>
-    <p id="tokDoc" class="muted"></p>
+    <p id="tokDoc" class="who"></p></div>
     <div class="btn-row">
-      <a class="btn" id="watchLink" href="#" data-i18n="now_serving">Now serving</a>
+      <a class="btn" id="watchLink" href="#" data-i18n="track_live">Track my turn live</a>
       <a class="btn btn-ghost" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="share_whatsapp">Send token on WhatsApp</a>
     </div>
   </div>
-  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
+  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a><br><span class="powered" data-i18n="pwd_by">Powered by Vaari</span></div>
 </div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
