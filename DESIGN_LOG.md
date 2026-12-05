@@ -5,3 +5,4 @@
 - 04:12 Round 2 (from competitor pages + Reddit receptionist threads, QCare/TOKENN/Qminder pages): QR + printable 58mm slip at reception (walk-ins without phones), mobile optional for walk-ins, ETA as clock time, local alerts (vibrate + notification when 2 ahead / your turn), TV voice calls (hi/en) + orb pulse, wait chips on home, PWA manifest.
 - 04:17 Round 3: post-visit 1-5 rating (shows in doctor/reception stats), larger-text toggle for elderly, privacy line (30-day deletion is the real keep_days rule), tests 27/27.
 - 04:33 Round 4: patient "I'm at the clinic" button -> green "Here" pill on desk and doctor lists (fixes forgotten arrivals, a top receptionist complaint); doctor list marks "Up next"; reception search (name/token/mobile); QR render visually verified. Tests 28/28.
+- 04:48 Round 5: doctor 'Up next' banner (shows if the next patient has checked in), desk shows how many are here; 58mm print slip visually verified (QR, token, room, footer all fit).

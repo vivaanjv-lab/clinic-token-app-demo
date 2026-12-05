@@ -57,6 +57,7 @@
     </div>
     <div class="card">
       <h2 data-i18n="waiting_q">Waiting queue</h2>
+      <div id="nextCard"></div>
       <ul class="queue" id="queueList"></ul>
     </div>
     <div class="card">
@@ -114,6 +115,8 @@ async function refresh() {
   document.getElementById('servingTok').textContent = d.serving ? d.serving.token : '–';
   document.getElementById('servingName').textContent = d.serving ? d.serving.name : '';
   document.getElementById('noticeBox').innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
+  const nx = d.waiting[0];
+  document.getElementById('nextCard').innerHTML = nx ? `<div class="banner ${nx.here ? 'good' : 'warn'}"><b>${t('up_next')}: #${nx.token} ${API.esc(nx.name)}</b> · ${nx.here ? t('here_pill') : t('not_checked')}${nx.priority !== 'none' ? ' · ' + t('prio_' + nx.priority) : ''}</div>` : '';
   document.getElementById('queueList').innerHTML = d.waiting.length ? d.waiting.map((v, vi) => `
     <li style="--i:${vi}"><div class="tok">${v.token}</div>
     <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}${v.here ? `<span class="pill here">${t('here_pill')}</span>` : ''}${vi === 0 ? `<span class="pill upnext">${t('up_next')}</span>` : ''}</div>

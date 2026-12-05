@@ -51,6 +51,7 @@
     </div>
     <div class="card">
       <h2 data-i18n="waiting_q">Waiting queue</h2>
+      <div class="muted" id="hereCount" style="text-align:right;font-size:13px"></div>
       <input class="search" id="qSearch" type="search" data-i18n-ph="search_ph" placeholder="Search name, token or mobile" autocomplete="off">
       <input id="holdReason" maxlength="80" data-i18n-ph="hold_reason_ph" placeholder="Reason for hold (shown to the patient)" style="margin-bottom:8px">
       <ul class="queue" id="queueList"></ul>
@@ -208,6 +209,8 @@ async function refresh() {
   nb.innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
 
   const q = document.getElementById('queueList');
+  const hereN = d.waiting.filter((v) => v.here).length;
+  const hb = document.getElementById('hereCount'); if (hb) hb.textContent = hereN ? hereN + ' ' + t('here_pill') : '';
   const needle = (document.getElementById('qSearch').value || '').trim().toLowerCase();
   const W = d.waiting.filter((v) => !needle || (v.name + ' ' + v.token + ' ' + (v.mobile || '')).toLowerCase().includes(needle));
   q.innerHTML = W.length ? W.map((v, vi) => row(v, `
