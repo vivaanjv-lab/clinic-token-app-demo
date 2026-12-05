@@ -31,6 +31,7 @@ async function paintTheme() {
   try {
     const cfg = await API.call('/api/config', { auth: false });
     if (cfg.theme) document.documentElement.style.setProperty('--theme', cfg.theme);
+    const sb = document.getElementById('clinicTimings'); if (sb && !sb.textContent && cfg.timings) sb.textContent = cfg.timings;
     return cfg;
   } catch { return null; }
 }
