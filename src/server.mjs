@@ -18,12 +18,20 @@ const checkPin = (pin, stored) => {
 };
 
 export function demoState() {
-  const s = E.newState({ name: 'Sharma Clinic', whatsapp_number: '919876543210', timings: '10 AM-1 PM, 5-8 PM', language_default: 'en', keep_days: 30, reception_pin_hash: hashPin('1234') }, [
+  const s = E.newState({ name: 'Sharma Family Clinic', whatsapp_number: '919876543210', timings: '10 AM-1 PM, 5-8 PM', language_default: 'en', keep_days: 30, reception_pin_hash: hashPin('1234') }, [
     { id: 'a', name: 'Dr A. Sharma', room: '1', pin_hash: hashPin('1111') },
     { id: 'b', name: 'Dr R. Iyer', room: '2', pin_hash: hashPin('2222') },
   ]);
   return s;
 }
+
+// Public clinic details shown on the pages (demo clinic, fictional).
+const CLINIC_INFO = {
+  days: 'Mon to Sat', hours: [[10, 13], [17, 20]],
+  address: 'Shop 4, Shivtirth Apartments, Karve Road, Kothrud, Pune 411038',
+  phone: '+91 98765 43210', languages: 'English, Hindi, Marathi',
+  doctors: { a: { initials: 'AS', qual: 'MBBS, MD', speciality: 'General Medicine' }, b: { initials: 'RI', qual: 'MBBS, DCH', speciality: 'Paediatrics' } },
+};
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html' };
@@ -35,11 +43,14 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   let saveTimer = null; let lastVersion = state.version;
   const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); }, 200); };
   const afterWrite = () => { if (state.version !== lastVersion) { lastVersion = state.version; save(); for (const c of clients) c.write(`data: ${state.version}\n\n`); } };
+  const viewCache = { key: '', map: new Map() };
   const attempts = new Map(); // ip -> {n, until}
   const bookAttempts = new Map(); // ip -> [timestamps]
 
   const json = (res, code, body) => { const t = JSON.stringify(body); res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(t); };
-  const readBody = (req) => new Promise((resolve, reject) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 20000) { reject(new E.EngineError('too_big')); req.destroy(); } }); req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch { reject(new E.EngineError('bad_json')); } }); });
+  const readBody = (req) => new Promise((resolve, reject) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 20000) { reject(new E.EngineError('too_big')); req.destroy(); } }); req.on('end', () => { try { const j = b ? JSON.parse(b) : {}; if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('x'); resolve(j); } catch { reject(new E.EngineError('bad_json')); } }); });
+  // Behind Render's proxy the socket IP is the proxy for everyone, so use the forwarded client IP.
+  const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'x';
   const authed = (req) => sessions.get(req.headers['x-session'] || '') || null;
   const need = (sess, role, doctorId) => {
     if (!sess) throw new E.EngineError('auth', 'Sign in first');
@@ -54,13 +65,14 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
     E.tick(state, now);
     const sess = authed(req);
 
-    if (m === 'GET' && p === '/api/config') return json(res, 200, { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room })) });
+    if (m === 'GET' && p === '/api/config') return json(res, 200, { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
 
     if (m === 'POST' && p === '/api/login') {
-      const ip = req.socket.remoteAddress || 'x';
+      const b = await readBody(req);
+      // lockout is per client IP and per account, so wrong doctor PINs never lock reception out
+      const ip = `${clientIp(req)}|${b.role}|${b.doctorId || ''}`;
       const a = attempts.get(ip) || { n: 0, until: 0 };
       if (a.until > now) return json(res, 429, { error: 'too_many', message: 'Too many tries. Wait a minute.' });
-      const b = await readBody(req);
       let ok = false; let session = null;
       if (b.role === 'reception') { ok = checkPin(b.pin, state.clinic.reception_pin_hash); session = { role: 'reception' }; }
       else if (b.role === 'doctor') { const d = state.doctors.find((x) => x.id === b.doctorId && x.active); ok = !!d && checkPin(b.pin, d.pin_hash); session = { role: 'doctor', doctorId: b.doctorId }; }
@@ -88,16 +100,22 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
     if (mm) {
       const v = state.visits[mm[1]];
       if (!v) return json(res, 404, { error: 'no_visit', message: 'Token not found' });
-      if (m === 'GET' && !mm[2]) return json(res, 200, E.patientView(state, v.id, now));
+      if (m === 'GET' && !mm[2]) {
+        // many phones refetch on every queue change: compute each view once per version
+        const key = `${state.version}|${E.dayOf(now)}`;
+        if (viewCache.key !== key) { viewCache.key = key; viewCache.map.clear(); }
+        let t = viewCache.map.get(v.id); if (!t) { t = JSON.stringify(E.patientView(state, v.id, now)); viewCache.map.set(v.id, t); }
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(t);
+      }
       if (m === 'POST' && mm[2]) { E.cancel(state, v.id, now, 'patient'); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
     }
 
     // Public self-booking: no login, rate-limited per IP. Books for today, now.
     if (m === 'POST' && p === '/api/book') {
-      const ip = req.socket.remoteAddress || 'x';
+      const ip = clientIp(req);
       const a = bookAttempts.get(ip) || [];
       const recent = a.filter((t) => now - t < 3600e3);
-      if (recent.length >= 10) return json(res, 429, { error: 'too_many', message: 'Too many bookings from this network. Try later or call the clinic.' });
+      if (recent.length >= 60) /* a clinic's waiting-room wifi is one IP */ return json(res, 429, { error: 'too_many', message: 'Too many bookings from this network. Try later or call the clinic.' });
       const b = await readBody(req);
       const out = E.issueToken(state, { doctorId: b.doctorId, name: b.name, mobile: b.mobile, source: 'booked', slotTime: now, priority: b.priority || 'none', actor: 'patient' }, now);
       recent.push(now); bookAttempts.set(ip, recent);
@@ -106,8 +124,8 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
     }
 
     if (m === 'GET' && p === '/api/events') {
-      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
-      res.write(`data: ${state.version}\n\n`); clients.add(res); req.on('close', () => clients.delete(res)); return;
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+      res.write(`retry: 3000\ndata: ${state.version}\n\n`); clients.add(res); req.on('close', () => clients.delete(res)); return;
     }
 
     if (m === 'POST' && p.startsWith('/api/')) {
@@ -139,6 +157,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   }
 
   const server = http.createServer(async (req, res) => {
+    res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('x-frame-options', 'DENY'); res.setHeader('referrer-policy', 'no-referrer');
     const url = new URL(req.url, 'http://x');
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
@@ -152,7 +171,8 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       console.error(e); json(res, 500, { error: 'server', message: 'Something went wrong' });
     }
   });
-  return { server, get state() { return state; }, sessions, close: () => { clearTimeout(saveTimer); for (const c of clients) c.end(); server.close(); } };
+  const beat = setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 25000); beat.unref();
+  return { server, get state() { return state; }, sessions, close: () => { clearTimeout(saveTimer); clearInterval(beat); for (const c of clients) c.end(); server.close(); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
