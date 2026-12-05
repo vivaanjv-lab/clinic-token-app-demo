@@ -1,0 +1,163 @@
+// HTTP server: JSON API + static pages + server-sent events. No dependencies.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import * as E from './engine.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(here, '..', 'public');
+
+export const hashPin = (pin, salt = crypto.randomBytes(8).toString('hex')) => `${salt}:${crypto.scryptSync(String(pin), salt, 32).toString('hex')}`;
+const checkPin = (pin, stored) => {
+  if (!stored) return false;
+  const [salt, h] = stored.split(':');
+  const a = Buffer.from(h, 'hex'); const b = crypto.scryptSync(String(pin), salt, 32);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+export function demoState() {
+  const s = E.newState({ name: 'Sharma Clinic', whatsapp_number: '919876543210', timings: '10 AM-1 PM, 5-8 PM', language_default: 'en', keep_days: 30, reception_pin_hash: hashPin('1234') }, [
+    { id: 'a', name: 'Dr A. Sharma', room: '1', pin_hash: hashPin('1111') },
+    { id: 'b', name: 'Dr R. Iyer', room: '2', pin_hash: hashPin('2222') },
+  ]);
+  return s;
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html' };
+
+export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState } = {}) {
+  let state = dataFile && fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : seed();
+  const sessions = new Map(); // token -> {role, doctorId}
+  const clients = new Set();
+  let saveTimer = null; let lastVersion = state.version;
+  const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); }, 200); };
+  const afterWrite = () => { if (state.version !== lastVersion) { lastVersion = state.version; save(); for (const c of clients) c.write(`data: ${state.version}\n\n`); } };
+  const attempts = new Map(); // ip -> {n, until}
+  const bookAttempts = new Map(); // ip -> [timestamps]
+
+  const json = (res, code, body) => { const t = JSON.stringify(body); res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(t); };
+  const readBody = (req) => new Promise((resolve, reject) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 20000) { reject(new E.EngineError('too_big')); req.destroy(); } }); req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch { reject(new E.EngineError('bad_json')); } }); });
+  const authed = (req) => sessions.get(req.headers['x-session'] || '') || null;
+  const need = (sess, role, doctorId) => {
+    if (!sess) throw new E.EngineError('auth', 'Sign in first');
+    if (role === 'reception' && sess.role !== 'reception') throw new E.EngineError('forbidden', 'Reception only');
+    if (role === 'staff' && sess.role === 'doctor' && doctorId && sess.doctorId !== doctorId) throw new E.EngineError('forbidden', 'That is another doctor');
+  };
+
+  async function api(req, res, url) {
+    const now = clock();
+    const p = url.pathname;
+    const m = req.method;
+    E.tick(state, now);
+    const sess = authed(req);
+
+    if (m === 'GET' && p === '/api/config') return json(res, 200, { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room })) });
+
+    if (m === 'POST' && p === '/api/login') {
+      const ip = req.socket.remoteAddress || 'x';
+      const a = attempts.get(ip) || { n: 0, until: 0 };
+      if (a.until > now) return json(res, 429, { error: 'too_many', message: 'Too many tries. Wait a minute.' });
+      const b = await readBody(req);
+      let ok = false; let session = null;
+      if (b.role === 'reception') { ok = checkPin(b.pin, state.clinic.reception_pin_hash); session = { role: 'reception' }; }
+      else if (b.role === 'doctor') { const d = state.doctors.find((x) => x.id === b.doctorId && x.active); ok = !!d && checkPin(b.pin, d.pin_hash); session = { role: 'doctor', doctorId: b.doctorId }; }
+      if (!ok) { a.n++; if (a.n >= 5) { a.until = now + 60000; a.n = 0; } attempts.set(ip, a); return json(res, 401, { error: 'bad_pin', message: 'Wrong PIN' }); }
+      attempts.delete(ip);
+      const token = crypto.randomBytes(18).toString('hex'); sessions.set(token, session);
+      return json(res, 200, { session: token, role: session.role, doctorId: session.doctorId || null });
+    }
+
+    if (m === 'GET' && p === '/api/state') {
+      need(sess, 'staff');
+      const ids = sess.role === 'reception' ? state.doctors.filter((d) => d.active).map((d) => d.id) : [sess.doctorId];
+      return json(res, 200, { now, clinic: { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, theme: state.clinic.theme_colour }, version: state.version, doctors: ids.map((id) => E.staffView(state, id, now)), undo: state.undo && now - state.undo.at <= E.RULES.undoMs && (sess.role === 'reception' ? state.undo.actor === 'receptionist' : state.undo.actor === `doctor:${sess.doctorId}`) ? { action: state.undo.action, left_ms: E.RULES.undoMs - (now - state.undo.at) } : null });
+    }
+
+    if (m === 'GET' && p === '/api/export.csv') {
+      need(sess, 'reception');
+      res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="tokens-${E.dayOf(now)}.csv"` });
+      return res.end(E.exportCsv(state, E.dayOf(now)));
+    }
+
+    if (m === 'GET' && p === '/api/tv') return json(res, 200, E.tvView(state, now));
+
+    let mm = p.match(/^\/api\/p\/([A-Za-z0-9]{6,40})(\/cancel)?$/);
+    if (mm) {
+      const v = state.visits[mm[1]];
+      if (!v) return json(res, 404, { error: 'no_visit', message: 'Token not found' });
+      if (m === 'GET' && !mm[2]) return json(res, 200, E.patientView(state, v.id, now));
+      if (m === 'POST' && mm[2]) { E.cancel(state, v.id, now, 'patient'); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
+    }
+
+    // Public self-booking: no login, rate-limited per IP. Books for today, now.
+    if (m === 'POST' && p === '/api/book') {
+      const ip = req.socket.remoteAddress || 'x';
+      const a = bookAttempts.get(ip) || [];
+      const recent = a.filter((t) => now - t < 3600e3);
+      if (recent.length >= 10) return json(res, 429, { error: 'too_many', message: 'Too many bookings from this network. Try later or call the clinic.' });
+      const b = await readBody(req);
+      const out = E.issueToken(state, { doctorId: b.doctorId, name: b.name, mobile: b.mobile, source: 'booked', slotTime: now, priority: b.priority || 'none', actor: 'patient' }, now);
+      recent.push(now); bookAttempts.set(ip, recent);
+      afterWrite();
+      return json(res, 200, { ok: true, id: out.id, token: out.token_no, doctorId: out.doctor_id });
+    }
+
+    if (m === 'GET' && p === '/api/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+      res.write(`data: ${state.version}\n\n`); clients.add(res); req.on('close', () => clients.delete(res)); return;
+    }
+
+    if (m === 'POST' && p.startsWith('/api/')) {
+      const b = await readBody(req);
+      const doctorId = sess && sess.role === 'doctor' ? sess.doctorId : b.doctorId;
+      if (sess && sess.role === 'doctor' && b.doctorId && b.doctorId !== sess.doctorId) throw new E.EngineError('forbidden', 'That is another doctor');
+      const actorOf = () => (sess.role === 'reception' ? 'receptionist' : `doctor:${sess.doctorId}`);
+      let out;
+      switch (p) {
+        case '/api/token': need(sess, 'reception'); out = E.issueToken(state, { doctorId, name: b.name, mobile: b.mobile, source: b.source || 'walk_in', slotTime: b.slotTime ?? null, priority: b.priority || 'none' }, now); out = { id: out.id, token: out.token_no, doctorId: out.doctor_id }; break;
+        case '/api/next': need(sess, 'staff', doctorId); out = E.callNext(state, doctorId, now, actorOf()); out = out && { token: out.token_no }; break;
+        case '/api/done': need(sess, 'staff', doctorId); E.markDone(state, doctorId, now, actorOf()); out = {}; break;
+        case '/api/begin': need(sess, 'staff', doctorId); E.beginConsult(state, doctorId, now, actorOf()); out = {}; break;
+        case '/api/again': need(sess, 'staff', doctorId); E.callAgain(state, doctorId, now, actorOf()); out = {}; break;
+        case '/api/skip': need(sess, 'staff', doctorId); E.skip(state, doctorId, now, actorOf()); out = {}; break;
+        case '/api/delay': need(sess, 'staff', doctorId); E.postDelay(state, doctorId, b.minutes, b.text, now, actorOf()); out = {}; break;
+        case '/api/hold': case '/api/release': case '/api/cancel': case '/api/reopen': {
+          need(sess, 'reception');
+          const fn = { '/api/hold': (id) => E.hold(state, id, b.reason, now), '/api/release': (id) => E.release(state, id, now), '/api/cancel': (id) => E.cancel(state, id, now), '/api/reopen': (id) => E.reopen(state, id, now) }[p];
+          fn(b.visitId); out = {}; break;
+        }
+        case '/api/undo': need(sess, 'staff'); out = { undone: E.undo(state, now, actorOf()) }; break;
+        default: return json(res, 404, { error: 'not_found' });
+      }
+      afterWrite();
+      return json(res, 200, { ok: true, ...out });
+    }
+    return json(res, 404, { error: 'not_found' });
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    try {
+      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      let file = PAGES[url.pathname] || (/^\/p\/[A-Za-z0-9]{6,40}$/.test(url.pathname) ? 'patient.html' : url.pathname.slice(1));
+      const full = path.normalize(path.join(PUBLIC, file));
+      if (!full.startsWith(PUBLIC) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+      fs.createReadStream(full).pipe(res);
+    } catch (e) {
+      if (e instanceof E.EngineError) return json(res, e.code === 'auth' ? 401 : e.code === 'forbidden' ? 403 : 400, { error: e.code, message: e.message });
+      console.error(e); json(res, 500, { error: 'server', message: 'Something went wrong' });
+    }
+  });
+  return { server, get state() { return state; }, sessions, close: () => { clearTimeout(saveTimer); for (const c of clients) c.end(); server.close(); } };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 8080);
+  const app = createApp({ dataFile: process.env.DATA_FILE || path.join(here, '..', 'data', 'state.json') });
+  setInterval(() => { E.purge(app.state, Date.now()); }, 6 * 3600e3);
+  app.server.listen(port, '0.0.0.0', () => console.log(`Clinic token app on http://localhost:${port}  (demo PINs: reception 1234, Dr Sharma 1111, Dr Iyer 2222)`));
+}

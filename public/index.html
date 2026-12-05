@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic tokens</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+  <div>
+    <h1 id="clinicName">Clinic</h1>
+    <div class="sub" id="clinicTimings"></div>
+  </div>
+  <button class="langbtn" onclick="toggleLang()">हिंदी</button>
+</div>
+<div class="wrap">
+  <div class="card center">
+    <p class="muted" data-i18n="book_from_home">Book from home, come when your turn is near</p>
+    <a class="btn btn-block" href="/book" data-i18n="book_token">Book a token</a>
+  </div>
+  <div class="card">
+    <h2 data-i18n="staff_login">Staff login</h2>
+    <div class="btn-row">
+      <a class="btn btn-ghost" href="/desk" data-i18n="reception">Reception</a>
+      <a class="btn btn-ghost" href="/doctor" data-i18n="doctor">Doctor</a>
+    </div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="tv_display">Waiting room TV</h2>
+    <a class="btn btn-muted btn-block" href="/tv" data-i18n="tv_display">Waiting room TV</a>
+  </div>
+  <div class="footer"><span data-i18n="demo_note">Demo clinic</span></div>
+</div>
+<script src="/i18n.js"></script>
+<script src="/api.js"></script>
+<script>
+(async () => {
+  const cfg = await paintTheme();
+  if (cfg) {
+    document.getElementById('clinicName').textContent = cfg.name;
+    document.getElementById('clinicTimings').textContent = cfg.timings || '';
+    document.title = cfg.name;
+  }
+})();
+</script>
+</body>
+</html>

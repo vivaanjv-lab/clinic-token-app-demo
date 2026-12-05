@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+  <div><h1 id="clinicName">Doctor</h1></div>
+  <div>
+    <button class="langbtn" onclick="toggleLang()">हिंदी</button>
+    <button class="langbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="card" id="loginCard">
+    <h2 data-i18n="doctor">Doctor</h2>
+    <label data-i18n="choose_doctor">Choose doctor</label>
+    <select id="doctorSel"></select>
+    <label data-i18n="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <div class="err" id="loginErr"></div>
+    <button class="btn-block" id="loginBtn" data-i18n="sign_in">Sign in</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div id="noticeBox"></div>
+    <div class="card center">
+      <p class="muted" data-i18n="serving">Serving</p>
+      <div class="big" id="servingTok">–</div>
+      <p id="servingName" class="muted"></p>
+    </div>
+    <div class="card">
+      <div class="btn-row">
+        <button id="nextBtn" data-i18n="call_next">Call next</button>
+        <button id="beginBtn" class="btn-muted" data-i18n="begin">Begin consult</button>
+      </div>
+      <div class="btn-row">
+        <button id="doneBtn" class="btn-ghost" data-i18n="done">Done</button>
+        <button id="againBtn" class="btn-muted" data-i18n="call_again">Call again</button>
+        <button id="skipBtn" class="btn-danger" data-i18n="skip">Not here</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="delay_notice">Post a delay notice</h2>
+      <div class="btn-row">
+        <input id="delayMin" type="number" min="0" max="240" placeholder="15" style="flex:1">
+        <input id="delayText" placeholder="Doctor is running late" style="flex:2">
+        <button id="delayBtn" class="btn-muted" data-i18n="post">Post</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="waiting_q">Waiting queue</h2>
+      <ul class="queue" id="queueList"></ul>
+    </div>
+    <div class="card">
+      <h2 data-i18n="today">Today</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+</div>
+
+<div id="undoBar" class="undo-bar hidden">
+  <span id="undoText"></span>
+  <button id="undoBtn" data-i18n="undo">Undo</button>
+</div>
+
+<script src="/i18n.js"></script>
+<script src="/api.js"></script>
+<script>
+let cfg = null, undoTimer = null;
+
+(async () => {
+  cfg = await paintTheme();
+  if (cfg) {
+    document.getElementById('clinicName').textContent = cfg.name;
+    document.getElementById('doctorSel').innerHTML = cfg.doctors.map((d) => `<option value="${API.esc(d.id)}">${API.esc(d.name)}</option>`).join('');
+  }
+  const s = API.getSession();
+  if (s && s.role === 'doctor') showApp();
+})();
+
+document.getElementById('loginBtn').onclick = async () => {
+  const err = document.getElementById('loginErr'); err.textContent = '';
+  try {
+    const r = await API.call('/api/login', { method: 'POST', auth: false, body: { role: 'doctor', doctorId: document.getElementById('doctorSel').value, pin: document.getElementById('pin').value } });
+    API.setSession({ token: r.session, role: 'doctor', doctorId: r.doctorId });
+    showApp();
+  } catch (e) { err.textContent = e.message || t('wrong_pin'); }
+};
+document.getElementById('logoutBtn').onclick = () => { API.setSession(null); location.reload(); };
+
+function showApp() {
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+  API.live(refresh);
+}
+
+async function refresh() {
+  let state;
+  try { state = await API.call('/api/state'); }
+  catch (e) { if (e.status === 401) { API.setSession(null); location.reload(); } return; }
+  const d = state.doctors[0];
+  if (!d) return;
+  document.getElementById('servingTok').textContent = d.serving ? d.serving.token : '–';
+  document.getElementById('servingName').textContent = d.serving ? d.serving.name : '';
+  document.getElementById('noticeBox').innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
+  document.getElementById('queueList').innerHTML = d.waiting.length ? d.waiting.map((v) => `
+    <li><div class="tok">${v.token}</div>
+    <div class="qmeta"><div class="nm">${API.esc(v.name)}${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}</div>
+    <div class="dt">${v.waited_min} ${t('minutes')} · ${v.ahead === 0 ? t('next_up') : '~' + v.low + '-' + v.high + ' ' + t('minutes')}</div></div></li>`).join('')
+    : `<li class="muted">${t('no_one_waiting')}</li>`;
+  const s = d.summary;
+  document.getElementById('stats').innerHTML = [
+    ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')], ['not_here', s.not_here],
+  ].map(([k, v]) => `<div class="stat"><div class="n">${v}</div><div class="l">${t(k)}</div></div>`).join('');
+  const ub = document.getElementById('undoBar');
+  if (state.undo) {
+    ub.classList.remove('hidden');
+    document.getElementById('undoText').textContent = state.undo.action;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => ub.classList.add('hidden'), state.undo.left_ms);
+  } else ub.classList.add('hidden');
+}
+
+async function post(path, extra = {}) {
+  try { await API.call(path, { method: 'POST', body: { ...extra } }); refresh(); }
+  catch (e) { alert(e.message); }
+}
+document.getElementById('nextBtn').onclick = () => post('/api/next');
+document.getElementById('beginBtn').onclick = () => post('/api/begin');
+document.getElementById('doneBtn').onclick = () => post('/api/done');
+document.getElementById('againBtn').onclick = () => post('/api/again');
+document.getElementById('skipBtn').onclick = () => post('/api/skip');
+document.getElementById('delayBtn').onclick = () => post('/api/delay', { minutes: Number(document.getElementById('delayMin').value || 0), text: document.getElementById('delayText').value });
+document.getElementById('undoBtn').onclick = () => post('/api/undo');
+</script>
+</body>
+</html>
