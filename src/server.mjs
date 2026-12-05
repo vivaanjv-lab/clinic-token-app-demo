@@ -33,7 +33,7 @@ const CLINIC_INFO = {
   doctors: { a: { initials: 'AS', qual: 'MBBS, MD', speciality: 'General Medicine' }, b: { initials: 'RI', qual: 'MBBS, DCH', speciality: 'Paediatrics' } },
 };
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html' };
 
 export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState } = {}) {

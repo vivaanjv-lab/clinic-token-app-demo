@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Reception desk</title>
 
@@ -60,7 +63,7 @@
       <select id="doctorSel"></select>
       <label class="f" data-i18n="your_name">Patient name</label>
       <input id="name">
-      <label class="f" data-i18n="mobile">Mobile number (10 digits)</label>
+      <label class="f" data-i18n="mobile_opt">Mobile (optional for walk-ins)</label>
       <input id="mobile" inputmode="numeric" maxlength="10">
       <div class="btn-row" style="margin-top:14px">
         <select id="source" style="flex:1">
@@ -79,7 +82,7 @@
       <button class="btn-block" id="issueBtn" data-i18n="issue_token">Issue token</button>
       <div id="issuedBox" class="hidden" style="margin-top:12px">
         <div class="banner good"><span data-i18n="your_token">Your token</span>: <b id="issuedTok"></b></div>
-        <p class="muted" data-i18n="token_sent_hint">Send this link to the patient</p>
+        <div class="qrrow"><div class="qrbox" id="issuedQr"></div><div><p class="muted" data-i18n="scan_track">Scan to track</p><button type="button" class="btn-ghost" id="printSlip"><span data-i18n="print_slip">Print slip</span></button></div></div>
         <div class="btn-row">
           <a class="btn btn-ghost" id="issuedWa" href="#" target="_blank" rel="noopener" data-i18n="share_whatsapp">Send token on WhatsApp</a>
           <a class="btn btn-muted" id="issuedLink" href="#" target="_blank" rel="noopener">/p/…</a>
@@ -119,9 +122,12 @@
 </div>
 
 <script src="/i18n.js"></script>
+<script src="/qr.js"></script>
+<script src="/extras.js"></script>
 <script src="/api.js"></script>
 <script src="/motion.js" defer></script>
 <script>
+let lastSlip = null;
 let cfg = null, state = null, curDoctor = null, undoTimer = null;
 
 (async () => {
@@ -152,12 +158,13 @@ function showApp() {
   API.live(refresh);
 }
 
+document.getElementById('printSlip').onclick = () => lastSlip && X.printSlip(lastSlip);
 document.getElementById('issueBtn').onclick = async () => {
   const err = document.getElementById('issueErr'); err.textContent = '';
   const name = document.getElementById('name').value.trim();
   const mobile = document.getElementById('mobile').value.trim();
   if (!name) { err.textContent = t('name_required'); return; }
-  if (!/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); return; }
+  if (mobile && !/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); return; }
   try {
     const src = document.getElementById('source').value;
     const r = await API.call('/api/token', { method: 'POST', body: {
@@ -171,6 +178,9 @@ document.getElementById('issueBtn').onclick = async () => {
     document.getElementById('issuedLink').textContent = link.replace(location.origin, '');
     const msg = `${cfg.name}: ${t('your_token')} ${r.token}. ${link}`;
     document.getElementById('issuedWa').href = 'https://wa.me/91' + mobile + '?text=' + encodeURIComponent(msg);
+    document.getElementById('issuedWa').classList.toggle('hidden', !mobile);
+    lastSlip = { clinic: cfg.name, token: r.token, doctor: (cfg.doctors.find((d) => d.id === document.getElementById('doctorSel').value) || {}).name || '', room: (cfg.doctors.find((d) => d.id === document.getElementById('doctorSel').value) || {}).room || '', url: link };
+    document.getElementById('issuedQr').innerHTML = X.qr(link, 4);
     document.getElementById('issuedBox').classList.remove('hidden');
     document.getElementById('name').value = ''; document.getElementById('mobile').value = '';
   } catch (e) { err.textContent = e.message; }

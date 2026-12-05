@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#062F2E">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Sharma Family Clinic</title>
 
@@ -56,7 +59,7 @@ const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[
     const old = {}; document.querySelectorAll('[data-doc]').forEach((e) => { old[e.dataset.doc] = e.dataset.v; });
     document.getElementById('docs').innerHTML = v.doctors.map((d) => {
       const c = cfg.doctors.find((x) => x.id === d.id) || {};
-      return `<div class="bd"><div class="n"><b>${API.esc(d.name)}</b><span>${API.esc([c.speciality, d.room ? t('room') + ' ' + d.room : ''].filter(Boolean).join(' \u00b7 '))}</span><span class="nx2">${d.next.length ? t('next_up') + ' ' + d.next.map((n) => n.token).join(' ') : ''}</span></div><div class="flap" data-doc="${API.esc(d.id)}"></div></div>`;
+      return `<div class="bd"><div class="n"><b>${API.esc(d.name)}</b><span>${API.esc([c.speciality, d.room ? t('room') + ' ' + d.room : ''].filter(Boolean).join(' \u00b7 '))}</span><span class="waitchip">${d.waiting ? fill(t('waiting_n'), { n: d.waiting }) + ' \u00b7 ' + fill(t('wait_home'), { n: Math.max(d.wait, 1) }) : t('no_wait')}</span></div><div class="flap" data-doc="${API.esc(d.id)}"></div></div>`;
     }).join('');
     v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); flapKeep(el, old[d.id]); flap(el, d.serving != null ? d.serving : '--'); });
   });

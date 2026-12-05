@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#062F2E">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Now serving</title>
 
@@ -14,13 +17,16 @@
 <body class="tv">
 <div class="tv-bar">
   <span class="logo" id="logo">SF</span><div style="min-width:0"><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div>
+  <canvas class="orb tv-orb" id="orbtv"></canvas>
   <div class="tv-clock"><b id="clock">--:--</b><span id="dateStr"></span></div>
 </div>
 <div class="tv-grid" id="grid"></div>
 <div class="tv-foot" data-i18n="tv_foot">Please wait for your token number to appear</div>
 <script src="/i18n.js"></script>
+<script src="/extras.js"></script>
 <script src="/api.js"></script>
 <script src="/motion.js" defer></script>
+<script src="/orb.js" defer></script>
 <script>
 const lastAnnounce = {};
 paintTheme().then((c) => { if (c) document.getElementById('clinicTimings').textContent = c.timings || ''; });
@@ -39,7 +45,7 @@ async function refresh() {
   grid.innerHTML = v.doctors.map((d, di) => {
     const changed = lastAnnounce[d.id] !== undefined && lastAnnounce[d.id] !== d.announce;
     if (lastAnnounce[d.id] === undefined) lastAnnounce[d.id] = d.announce;
-    if (changed) { lastAnnounce[d.id] = d.announce; setTimeout(chime, 50); }
+    if (changed) { lastAnnounce[d.id] = d.announce; setTimeout(chime, 50); setTimeout(() => X.speak(fill(t('tv_say'), { tok: d.serving, room: d.room || '' })), 1200); if (window.setOrb) { setOrb('now'); clearTimeout(window.__ot); window.__ot = setTimeout(() => setOrb('wait'), 7000); } }
     return `<div class="tv-card" style="--i:${di}">
       <div class="dr"><h2>${API.esc(d.name)}</h2>${d.room ? `<span class="room">${t('room')} ${API.esc(d.room)}</span>` : ''}</div>
       <div class="tv-now-label">${t('now_serving')}</div>
@@ -52,7 +58,8 @@ async function refresh() {
   }).join('');
   v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); flapKeep(el, old[d.id]); flap(el, d.serving != null ? d.serving : '--'); });
 }
-document.body.addEventListener('click', () => { chime(); }, { once: true });
+document.body.addEventListener('click', () => { chime(); X.voiceOn = true; const h = document.getElementById('soundHint'); if (h) h.remove(); X.speak(' '); }, { once: true });
+if ('speechSynthesis' in window) document.getElementById('grid').insertAdjacentHTML('afterend', `<div class="soundhint" id="soundHint">${t('sound_tv')}</div>`);
 API.live(refresh);
 </script>
 </body>
