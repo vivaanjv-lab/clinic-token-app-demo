@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A5F5E">
+<meta name="theme-color" content="#062F2E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+
+
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -23,17 +23,12 @@
   </div>
   <div id="main" class="hidden">
   <div id="noticeBox" class="notice hidden"></div>
-  <div class="ticket" id="ticket">
-    <div class="eyebrow"><span data-i18n="your_token">Your token</span></div>
-    <div class="big" id="tokNo">&ndash;</div>
-    <div class="who" id="docName"></div>
-    <div id="banner" class="banner"></div>
+  <div class="board" id="ticket">
+    <div><div class="lab" data-i18n="now_serving">Now serving</div><div class="flap" id="fNow"></div></div>
+    <div class="you"><div class="lab" data-i18n="your_token">Your token</div><div class="flap" id="tokNo"></div></div>
+    <div class="bsub"><span id="docName"></span></div>
   </div>
-  <div class="card">
-    <div class="eyebrow center" data-i18n="now_serving">Now serving</div>
-    <div class="ring sm2"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="pg" id="ringPg" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div class="no" id="ringNo">&ndash;</div></div>
-    <div class="cap" id="ringCap"></div>
-  </div>
+  <div id="banner" class="banner" style="margin-bottom:12px"></div>
   <div class="card">
     <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
@@ -69,7 +64,7 @@ async function refresh() {
   $('missing').classList.add('hidden'); $('main').classList.remove('hidden');
   $('clinicName').textContent = v.clinic;
   $('docName').textContent = v.doctor + (v.room ? ' \u00b7 ' + t('room') + ' ' + v.room : '');
-  $('tokNo').textContent = v.token;
+  flap($('tokNo'), v.token); flap($('fNow'), v.now_serving || '--');
   const st = v.status === 'waiting' ? v.state : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status;
   const b = $('banner');
   b.className = 'banner ' + (cls[v.state === 'waiting' && v.status === 'waiting' ? 'waiting' : st] || 'info');
@@ -87,10 +82,6 @@ async function refresh() {
   const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult') ? 2 : 1;
   document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
-  { const me = Number(v.token), nowN = Number(v.now_serving) || 0;
-    $('ringNo').textContent = v.now_serving || '\u2013';
-    $('ringPg').setAttribute('stroke-dashoffset', String(276.5 * (1 - (v.status === 'done' ? 1 : me ? Math.min(1, nowN / me) : 0))));
-    $('ringCap').textContent = v.status === 'waiting' ? (v.ahead + ' ' + t('ahead_n') + ' \u00b7 ' + t('token_lbl') + ' ' + v.token) : ''; }
   $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
   if (v.state === 'your_turn') chime();
