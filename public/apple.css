@@ -209,3 +209,7 @@ html.big body{font-size:18px}html.big .hl{font-size:clamp(36px,10vw,48px)!import
 .stars button.on{color:#FF9F0A!important;transform:scale(1.08)}
 .privacy{color:var(--mut);font-size:12.5px;text-align:center;margin:6px 8px 0}
 .bigbtn{font-weight:700}
+#chosen{display:flex;align-items:center;gap:12px}
+#chosen em{margin-left:auto;white-space:nowrap;flex:none}
+#chosen>*:not(em):not(.av){min-width:0}
+#chosen .sub,#chosen small{display:block;font-size:12px;line-height:1.25}
