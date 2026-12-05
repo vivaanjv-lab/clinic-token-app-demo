@@ -1,0 +1,98 @@
+// Screenshot harness: boots the server, seeds a demo queue, drives headless
+// Chrome over CDP (Node 22 native WebSocket), saves page screenshots.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '..');
+const PORT = 8091;
+const B = `http://127.0.0.1:${PORT}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = spawn('node', [path.join(root, 'src', 'server.mjs')], {
+  env: { ...process.env, PORT: String(PORT), DATA_FILE: '/tmp/e2e-state.json' },
+  stdio: 'ignore',
+});
+await sleep(1200);
+
+async function api(p, { method = 'GET', body, sess } = {}) {
+  const res = await fetch(B + p, {
+    method,
+    headers: { 'content-type': 'application/json', ...(sess ? { 'x-session': sess } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+// Seed a realistic queue.
+const { session: SESS } = await api('/api/login', { method: 'POST', body: { role: 'reception', pin: '1234' } });
+const { session: DSESS } = await api('/api/login', { method: 'POST', body: { role: 'doctor', doctorId: 'a', pin: '1111' } });
+const booked = await api('/api/book', { method: 'POST', body: { doctorId: 'a', name: 'Ramesh Kumar', mobile: '9812345678' } });
+const VID = booked.id;
+for (const body of [
+  { doctorId: 'a', name: 'Sita Devi', mobile: '9898989801', source: 'walk_in' },
+  { doctorId: 'a', name: 'Mohan Lal', mobile: '9898989802', source: 'walk_in', priority: 'senior' },
+  { doctorId: 'a', name: 'Geeta Bai', mobile: '9898989803', source: 'walk_in' },
+  { doctorId: 'b', name: 'Arjun Singh', mobile: '9898989804', source: 'walk_in' },
+  { doctorId: 'b', name: 'Fatima Khan', mobile: '9898989805', source: 'walk_in' },
+]) await api('/api/token', { method: 'POST', body, sess: SESS });
+await api('/api/next', { method: 'POST', body: { doctorId: 'a' }, sess: SESS });
+await api('/api/next', { method: 'POST', body: { doctorId: 'b' }, sess: SESS });
+
+const chrome = spawn('/usr/bin/google-chrome-stable', [
+  '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+  '--remote-debugging-port=9333', 'about:blank',
+], { stdio: 'ignore' });
+await sleep(2500);
+
+const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+
+let mid = 0;
+const pending = new Map();
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+};
+const send = (method, params = {}) => new Promise((resolve) => {
+  const id = ++mid;
+  pending.set(id, resolve);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+
+const shots = [
+  { name: 'index', url: '/', w: 390, h: 844 },
+  { name: 'index-hi', url: '/', w: 390, h: 844, lang: 'hi' },
+  { name: 'book', url: '/book', w: 390, h: 844 },
+  { name: 'patient', url: `/p/${VID}`, w: 390, h: 844 },
+  { name: 'tv', url: '/tv', w: 1280, h: 760 },
+  { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
+  { name: 'doctor', url: '/doctor', w: 390, h: 1400, session: { token: DSESS, role: 'doctor', doctorId: 'a' } },
+];
+
+for (const s of shots) {
+  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.w < 500 });
+  if (s.session || s.lang) {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      ${s.session ? `localStorage.setItem('clinic.session', ${JSON.stringify(JSON.stringify(s.session))});` : ''}
+      ${s.lang ? `localStorage.setItem('clinic.lang', '${s.lang}');` : ''}
+    ` });
+  } else {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'localStorage.clear();' });
+  }
+  await send('Page.enable');
+  await send('Page.navigate', { url: B + s.url });
+  await sleep(3500); // let fetches + first SSE render settle
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
+  console.log('shot-' + s.name + '.png');
+}
+
+ws.close();
+chrome.kill();
+server.kill();
+process.exit(0);

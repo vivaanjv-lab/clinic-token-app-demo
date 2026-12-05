@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a token</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+  <div><h1 id="clinicName">Clinic</h1></div>
+  <button class="langbtn" onclick="toggleLang()">हिंदी</button>
+</div>
+<div class="wrap">
+  <div class="card" id="formCard">
+    <h2 data-i18n="book_token">Book a token</h2>
+    <label data-i18n="choose_doctor">Choose doctor</label>
+    <select id="doctorSel"></select>
+    <label data-i18n="your_name">Patient name</label>
+    <input id="name" autocomplete="name">
+    <label data-i18n="mobile">Mobile number (10 digits)</label>
+    <input id="mobile" inputmode="numeric" maxlength="10" autocomplete="tel">
+    <label data-i18n="priority">Priority (optional)</label>
+    <select id="priority">
+      <option value="none" data-i18n="prio_none">None</option>
+      <option value="senior" data-i18n="prio_senior">Senior citizen</option>
+      <option value="pregnancy" data-i18n="prio_pregnancy">Pregnancy</option>
+      <option value="disability" data-i18n="prio_disability">Disability</option>
+    </select>
+    <div class="err" id="err"></div>
+    <button class="btn-block" id="go" data-i18n="get_token">Get my token</button>
+  </div>
+  <div class="card center hidden" id="doneCard">
+    <p class="muted" data-i18n="your_token">Your token</p>
+    <div class="big" id="tokNo"></div>
+    <p id="tokDoc" class="muted"></p>
+    <div class="btn-row">
+      <a class="btn" id="watchLink" href="#" data-i18n="now_serving">Now serving</a>
+      <a class="btn btn-ghost" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="share_whatsapp">Send token on WhatsApp</a>
+    </div>
+  </div>
+  <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
+</div>
+<script src="/i18n.js"></script>
+<script src="/api.js"></script>
+<script>
+let cfg = null;
+(async () => {
+  cfg = await paintTheme();
+  if (cfg) {
+    document.getElementById('clinicName').textContent = cfg.name;
+    const sel = document.getElementById('doctorSel');
+    sel.innerHTML = cfg.doctors.map((d) => `<option value="${API.esc(d.id)}">${API.esc(d.name)}${d.room ? ' · ' + t('room') + ' ' + API.esc(d.room) : ''}</option>`).join('');
+  }
+})();
+
+document.getElementById('go').onclick = async () => {
+  const err = document.getElementById('err'); err.textContent = '';
+  const name = document.getElementById('name').value.trim();
+  const mobile = document.getElementById('mobile').value.trim();
+  if (!name) { err.textContent = t('name_required'); return; }
+  if (!/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); return; }
+  try {
+    const r = await API.call('/api/book', { method: 'POST', auth: false, body: {
+      doctorId: document.getElementById('doctorSel').value, name, mobile,
+      priority: document.getElementById('priority').value,
+    }});
+    const link = location.origin + '/p/' + r.id;
+    document.getElementById('tokNo').textContent = r.token;
+    const d = cfg.doctors.find((x) => x.id === r.doctorId);
+    document.getElementById('tokDoc').textContent = d ? d.name : '';
+    document.getElementById('watchLink').href = link;
+    const msg = `${cfg.name}: ${t('your_token')} ${r.token}. ${link}`;
+    document.getElementById('waLink').href = 'https://wa.me/91' + mobile + '?text=' + encodeURIComponent(msg);
+    document.getElementById('formCard').classList.add('hidden');
+    document.getElementById('doneCard').classList.remove('hidden');
+  } catch (e) { err.textContent = e.message; }
+};
+</script>
+</body>
+</html>
