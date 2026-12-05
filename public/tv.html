@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3d4a">
+<meta name="theme-color" content="#111518">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Now serving</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="tv">
 <div class="tv-bar">
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5" stroke-width="1.6" opacity=".55"/></svg></span><div><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div></div>
+  <span class="logo" id="logo">SF</span><div style="min-width:0"><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div>
   <div class="tv-clock"><b id="clock">--:--</b><span id="dateStr"></span></div>
 </div>
 <div class="tv-grid" id="grid"></div>
@@ -30,7 +31,6 @@ tick(); setInterval(tick, 20000);
 
 async function refresh() {
   const v = await API.call('/api/tv', { auth: false });
-  if (v.theme) document.documentElement.style.setProperty('--theme', v.theme);
   document.getElementById('clinicName').textContent = v.clinic;
   const grid = document.getElementById('grid');
   grid.innerHTML = v.doctors.map((d, di) => {
