@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Reception desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -180,18 +181,18 @@ async function refresh() {
   nb.innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
 
   const q = document.getElementById('queueList');
-  q.innerHTML = d.waiting.length ? d.waiting.map((v) => row(v, `
+  q.innerHTML = d.waiting.length ? d.waiting.map((v, vi) => row(v, `
     <button class="btn-muted" onclick="act('/api/hold','${v.id}')">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
-    `${v.ahead > 0 ? '~' + v.low + '-' + v.high + ' ' + t('minutes') : ''}`)).join('')
-    : `<li class="muted" data-i18n="no_one_waiting">${t('no_one_waiting')}</li>`;
+    `${v.ahead > 0 ? '~' + v.low + '-' + v.high + ' ' + t('minutes') : ''}`, vi)).join('')
+    : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
 
-  document.getElementById('heldList').innerHTML = d.held.map((v) => row(v, `
+  document.getElementById('heldList').innerHTML = d.held.map((v, vi) => row(v, `
     <button class="btn-ghost" onclick="act('/api/release','${v.id}')">${t('release')}</button>
-    <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`, v.hold_reason || '')).join('') || `<li class="muted">–</li>`;
+    <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`, v.hold_reason || '', vi)).join('') || `<li class="muted">–</li>`;
 
-  document.getElementById('missedList').innerHTML = d.missed.map((v) => row(v, `
-    <button class="btn-ghost" onclick="act('/api/reopen','${v.id}')">${t('reopen')}</button>`, '')).join('') || `<li class="muted">–</li>`;
+  document.getElementById('missedList').innerHTML = d.missed.map((v, vi) => row(v, `
+    <button class="btn-ghost" onclick="act('/api/reopen','${v.id}')">${t('reopen')}</button>`, '', vi)).join('') || `<li class="muted">–</li>`;
 
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
@@ -208,9 +209,9 @@ async function refresh() {
   } else ub.classList.add('hidden');
 }
 
-function row(v, actions, extra) {
+function row(v, actions, extra, i = 0) {
   const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
-  return `<li><div class="tok ${v.status === 'held' ? 'held' : ''}">${v.token}</div>
+  return `<li style="--i:${i}"><div class="tok ${v.status === 'held' ? 'held' : ''}">${v.token}</div>
     <div class="qmeta"><div class="nm">${API.esc(v.name)}${pills}</div>
     <div class="dt">${API.esc(v.mobile)} · ${v.waited_min} ${t('minutes')} ${extra ? '· ' + API.esc(extra) : ''}</div></div>
     <div class="qact">${actions}</div></li>`;

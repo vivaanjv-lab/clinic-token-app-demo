@@ -102,6 +102,10 @@ const I18N = {
     called_st: 'called, not yet in',
     name_required: 'Please enter the patient name',
     mobile_required: 'Enter a 10 digit mobile number',
+    trust1: 'No app to download',
+    trust2: 'Works on any phone',
+    trust3: 'Free for patients',
+    empty_q_hint: 'New tokens will appear here live',
   },
   hi: {
     book_token: 'टोकन लें',
@@ -205,6 +209,10 @@ const I18N = {
     called_st: 'बुलाया गया, अंदर नहीं आया',
     name_required: 'कृपया मरीज का नाम लिखें',
     mobile_required: '10 अंकों का मोबाइल नंबर लिखें',
+    trust1: 'ऐप डाउनलोड नहीं करना',
+    trust2: 'हर फोन पर चलता है',
+    trust3: 'मरीजों के लिए मुफ्त',
+    empty_q_hint: 'नए टोकन यहां लाइव दिखेंगे',
   },
 };
 

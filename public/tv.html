@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b3d4a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Now serving</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -32,16 +33,16 @@ async function refresh() {
   if (v.theme) document.documentElement.style.setProperty('--theme', v.theme);
   document.getElementById('clinicName').textContent = v.clinic;
   const grid = document.getElementById('grid');
-  grid.innerHTML = v.doctors.map((d) => {
+  grid.innerHTML = v.doctors.map((d, di) => {
     const changed = lastAnnounce[d.id] !== undefined && lastAnnounce[d.id] !== d.announce;
     if (lastAnnounce[d.id] === undefined) lastAnnounce[d.id] = d.announce;
     if (changed) { lastAnnounce[d.id] = d.announce; setTimeout(chime, 50); }
-    return `<div class="tv-card">
+    return `<div class="tv-card" style="--i:${di}">
       <div class="dr"><h2>${API.esc(d.name)}</h2>${d.room ? `<span class="room">${t('room')} ${API.esc(d.room)}</span>` : ''}</div>
       <div class="tv-now-label">${t('now_serving')}</div>
       <div class="tv-now ${changed ? 'flash' : ''}">${d.serving != null ? d.serving : '\u2013'}</div>
       <div class="tv-now-label" style="margin-top:14px">${t('next_up')}</div>
-      <div class="tv-next">${d.next.length ? d.next.map((n) => `<div class="nx">${n.token}${n.lane ? ' \u2605' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">\u2013</div>`}</div>
+      <div class="tv-next">${d.next.length ? d.next.map((n, ni) => `<div class="nx" style="--i:${ni + 1}">${n.token}${n.lane ? ' \u2605' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">\u2013</div>`}</div>
       ${d.notice ? `<div class="tv-notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : ''}
     </div>`;
   }).join('');
