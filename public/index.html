@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A5F5E">
+<meta name="theme-color" content="#062F2E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Sharma Family Clinic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+
+
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -15,12 +15,14 @@
   <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
+<section class="hero"><div class="hero-in">
+  <div class="tag" data-i18n="live_tag">Live queue</div>
+  <h2 class="hl"><span data-i18n="hero_a">Your turn,</span><br><em data-i18n="hero_b">live on your phone.</em></h2>
+  <div id="docs"></div>
+  <a class="btn cta" href="/book" data-i18n="book_token">Book a token</a>
+  <ul class="ticks"><li data-i18n="trust1">No app to download</li><li data-i18n="t_lang">Hindi + English</li><li data-i18n="t_wa">WhatsApp link</li></ul>
+</div></section>
 <div class="wrap">
-  <div class="card">
-    <div class="eyebrow" style="margin-bottom:10px" data-i18n="q_status">Queue now</div>
-    <div id="docs"></div>
-    <a class="btn btn-block" href="/book" data-i18n="book_token">Book a token</a>
-  </div>
   <div class="card">
     <h2 data-i18n="about_h">Clinic</h2>
     <div class="kv" id="info"></div>
@@ -48,11 +50,12 @@ const row = (ic, label, val) => val ? `<svg class="ic" viewBox="0 0 24 24">${IC[
   ].join('');
   API.live(async () => {
     const v = await API.call('/api/tv', { auth: false });
+    const old = {}; document.querySelectorAll('[data-doc]').forEach((e) => { old[e.dataset.doc] = e.dataset.v; });
     document.getElementById('docs').innerHTML = v.doctors.map((d) => {
       const c = cfg.doctors.find((x) => x.id === d.id) || {};
-      return `<div class="doc"><span class="ava">${API.esc(c.initials || initials(d.name))}</span><div><b>${API.esc(d.name)}</b><span class="s">${API.esc([c.qual, c.speciality].filter(Boolean).join(' \u00b7 '))}</span><span class="s">${d.room ? t('room') + ' ' + API.esc(d.room) : ''}</span></div>
-      <div class="now"><i>${t('now_serving')}</i><strong>${d.serving != null ? d.serving : '\u2013'}</strong></div></div>`;
+      return `<div class="bd"><div class="n"><b>${API.esc(d.name)}</b><span>${API.esc([c.speciality, d.room ? t('room') + ' ' + d.room : ''].filter(Boolean).join(' \u00b7 '))}</span><span class="nx2">${d.next.length ? t('next_up') + ' ' + d.next.map((n) => n.token).join(' ') : ''}</span></div><div class="flap" data-doc="${API.esc(d.id)}"></div></div>`;
     }).join('');
+    v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); flapKeep(el, old[d.id]); flap(el, d.serving != null ? d.serving : '--'); });
   });
 })();
 </script>
