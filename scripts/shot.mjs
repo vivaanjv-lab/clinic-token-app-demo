@@ -71,6 +71,7 @@ const shots = [
   { name: 'book2', url: '/book', w: 390, h: 844, click: '#doctorPick label' },
   { name: 'patient', url: `/p/${VID}`, w: 390, h: 844 },
   { name: 'tv', url: '/tv', w: 1280, h: 760 },
+  { name: 'deskissue', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' }, js: "document.getElementById('issuedBox').classList.remove('hidden');document.getElementById('issuedTok').textContent='12';document.getElementById('issuedQr').innerHTML=X.qr(location.origin+'/p/abcdef123456',4);document.getElementById('issuedBox').scrollIntoView()" },
   { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
   { name: 'doctor', url: '/doctor', w: 390, h: 1400, session: { token: DSESS, role: 'doctor', doctorId: 'a' } },
 ];
@@ -89,6 +90,7 @@ for (const s of shots) {
   await send('Page.navigate', { url: B + s.url });
   await sleep(3500); // let fetches + first SSE render settle
   if (s.click) { await send('Runtime.evaluate', { expression: `document.querySelector('${s.click}').click()` }); await sleep(1200); }
+  if (s.js) { await send('Runtime.evaluate', { expression: s.js }); await sleep(500); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
   console.log('shot-' + s.name + '.png');

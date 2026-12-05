@@ -116,7 +116,7 @@ async function refresh() {
   document.getElementById('noticeBox').innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
   document.getElementById('queueList').innerHTML = d.waiting.length ? d.waiting.map((v, vi) => `
     <li style="--i:${vi}"><div class="tok">${v.token}</div>
-    <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}</div>
+    <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}${v.here ? `<span class="pill here">${t('here_pill')}</span>` : ''}${vi === 0 ? `<span class="pill upnext">${t('up_next')}</span>` : ''}</div>
     <div class="dt">${v.waited_min} ${t('minutes')} · ${v.ahead === 0 ? t('next_up') : '~' + v.low + '-' + v.high + ' ' + t('minutes')}</div></div></li>`).join('')
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
   const s = d.summary;
