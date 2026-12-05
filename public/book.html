@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A5F5E">
+<meta name="theme-color" content="#062F2E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Book a token</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+
+
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
   <div class="hidden" id="doneCard">
     <div class="ticket">
       <div class="eyebrow" data-i18n="token_ready">Your token is ready</div>
-      <div class="big" id="tokNo"></div>
+      <div class="flap" id="tokNo" style="font-size:72px;margin:6px 0"></div>
       <p id="tokDoc" class="who"></p>
       <div class="banner" id="doneBanner"></div>
     </div>
@@ -76,7 +76,7 @@ document.getElementById('go').onclick = async () => {
     const doctorId = (document.querySelector('input[name=doctor]:checked') || {}).value || cfg.doctors[0].id;
     const r = await API.call('/api/book', { method: 'POST', auth: false, body: { doctorId, name, mobile } });
     const link = location.origin + '/p/' + r.id;
-    document.getElementById('tokNo').textContent = r.token;
+    flap(document.getElementById('tokNo'), r.token);
     const d = cfg.doctors.find((x) => x.id === r.doctorId);
     document.getElementById('tokDoc').textContent = d ? d.name + (d.room ? ' \u00b7 ' + t('room') + ' ' + d.room : '') : '';
     document.getElementById('doneBanner').textContent = t('st_waiting');
