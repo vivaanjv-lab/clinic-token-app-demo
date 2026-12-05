@@ -280,6 +280,7 @@ const I18N = {
 
 
 Object.assign(I18N.en, {
+  token_lbl: 'Token', tv_say: 'Token {tok}, please go to Room {room}',
   prio_note: 'Tell the front desk if you are senior, pregnant or disabled. They will move you up.',
   confirm_cancel_h: 'Cancel this token?', confirm_cancel_p: 'You will lose your place in the queue. You can book again, but you will join at the end.',
   keep_token: 'Keep my token', yes_cancel: 'Yes, cancel',
@@ -296,6 +297,7 @@ Object.assign(I18N.en, {
   book_other: 'Book a token', sure_cancel: 'Cancel this token?',
 });
 Object.assign(I18N.hi, {
+  token_lbl: 'टोकन', tv_say: 'टोकन {tok}, कृपया कमरा {room} में जाएं',
   prio_note: 'यदि आप वरिष्ठ नागरिक, गर्भवती या दिव्यांग हैं तो फ्रंट डेस्क को बताएं। वे आपको आगे कर देंगे।',
   confirm_cancel_h: 'यह टोकन रद्द करें?', confirm_cancel_p: 'कतार में आपकी जगह चली जाएगी। आप फिर बुक कर सकते हैं, पर सबसे अंत में जुड़ेंगे।',
   keep_token: 'टोकन रखें', yes_cancel: 'हां, रद्द करें',
