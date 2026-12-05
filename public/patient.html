@@ -9,6 +9,7 @@
 
 
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/apple.css">
 </head>
 <body>
 <header class="hdr">
@@ -23,10 +24,10 @@
   </div>
   <div id="main" class="hidden">
   <div id="noticeBox" class="notice hidden"></div>
-  <div class="board" id="ticket">
-    <div><div class="lab" data-i18n="now_serving">Now serving</div><div class="flap" id="fNow"></div></div>
-    <div class="you"><div class="lab" data-i18n="your_token">Your token</div><div class="flap" id="tokNo"></div></div>
+  <div class="board hero-orb" id="ticket">
+    <div class="orbbox"><canvas class="orb" id="orbc"></canvas><div class="you"><div class="lab" data-i18n="your_token">Your token</div><div class="flap" id="tokNo"></div></div></div>
     <div class="bsub"><span id="docName"></span></div>
+    <div class="nowchip"><span class="lab" data-i18n="now_serving">Now serving</span><div class="flap" id="fNow"></div></div>
   </div>
   <div id="banner" class="banner" style="margin-bottom:12px"></div>
   <div class="card">
@@ -47,6 +48,8 @@
 </div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
+<script src="/motion.js" defer></script>
+<script src="/orb.js" defer></script>
 <script>
 const visitId = location.pathname.split('/p/')[1] || '';
 paintTheme();
@@ -73,6 +76,8 @@ async function refresh() {
   else if (v.status === 'not_here' || v.status === 'closed') extra = `<small>${t('not_here_do')}</small>`;
   b.innerHTML = API.esc(t('st_' + st)) + extra;
   $('ticket').classList.toggle('turn', st === 'your_turn');
+  if (window.setOrb) setOrb(st === 'your_turn' ? 'now' : (v.status === 'waiting' && v.ahead <= 2) ? 'soon' : (v.status === 'done' || v.status === 'cancelled') ? 'idle' : 'wait');
+  try { localStorage.setItem('clinic.mytoken', JSON.stringify({ id: visitId, token: v.token, doctor: v.doctor, status: v.status })); if (v.status === 'done' || v.status === 'cancelled') localStorage.removeItem('clinic.mytoken'); } catch (e) {}
   setStat('nowServing', v.now_serving || '\u2013');
   setStat('ahead', v.status === 'waiting' ? v.ahead : '\u2013');
   setStat('wait', v.status !== 'waiting' ? '\u2013' : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}\u2013${v.high} ${t('minutes')}`));

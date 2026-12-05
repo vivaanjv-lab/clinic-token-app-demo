@@ -9,6 +9,7 @@
 
 
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/apple.css">
 </head>
 <body class="tv">
 <div class="tv-bar">
@@ -19,6 +20,7 @@
 <div class="tv-foot" data-i18n="tv_foot">Please wait for your token number to appear</div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
+<script src="/motion.js" defer></script>
 <script>
 const lastAnnounce = {};
 paintTheme().then((c) => { if (c) document.getElementById('clinicTimings').textContent = c.timings || ''; });

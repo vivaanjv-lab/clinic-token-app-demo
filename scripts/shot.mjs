@@ -68,6 +68,7 @@ const shots = [
   { name: 'index', url: '/', w: 390, h: 844 },
   { name: 'index-hi', url: '/', w: 390, h: 844, lang: 'hi' },
   { name: 'book', url: '/book', w: 390, h: 844 },
+  { name: 'book2', url: '/book', w: 390, h: 844, click: 'label' },
   { name: 'patient', url: `/p/${VID}`, w: 390, h: 844 },
   { name: 'tv', url: '/tv', w: 1280, h: 760 },
   { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
@@ -87,6 +88,7 @@ for (const s of shots) {
   await send('Page.enable');
   await send('Page.navigate', { url: B + s.url });
   await sleep(3500); // let fetches + first SSE render settle
+  if (s.click) { await send('Runtime.evaluate', { expression: `document.querySelector('${s.click}').click()` }); await sleep(1200); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
   console.log('shot-' + s.name + '.png');

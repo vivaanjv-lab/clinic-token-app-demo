@@ -9,6 +9,7 @@
 
 
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/apple.css">
 </head>
 <body>
 <header class="hdr">
@@ -16,10 +17,13 @@
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
 <div class="wrap">
-  <div class="card" id="formCard">
+  <div class="card s1" id="formCard">
+    <div class="stepdots"><i class="on"></i><i></i></div>
+    <button type="button" class="backchev" id="backChev" aria-label="Back">&#8249;</button>
     <h2 data-i18n="book_your_token">Book your token</h2>
     <label class="f" data-i18n="choose_doctor">Choose doctor</label>
     <div class="pick" id="doctorPick"></div>
+    <button type="button" class="chosen" id="chosen"></button>
     <label class="f" for="name" data-i18n="your_name">Patient name</label>
     <input id="name" autocomplete="name" maxlength="60">
     <label class="f" for="mobile" data-i18n="mobile">Mobile number (10 digits)</label>
@@ -40,13 +44,12 @@
       <a class="btn b-wa" id="waLink" href="#" target="_blank" rel="noopener" data-i18n="share_whatsapp">Send token on WhatsApp</a>
     </div>
   </div>
-  <div class="steps3" style="margin-top:16px">
-    <div><i>1</i><span data-i18n="step_book">Book here</span></div><div><i>2</i><span data-i18n="step_get">Get your token</span></div><div><i>3</i><span data-i18n="step_come">Come when called</span></div>
-  </div>
   <div class="footer"><a href="/" data-i18n="back_home">Back to home</a></div>
 </div>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
+<script src="/motion.js" defer></script>
+<script src="/orb.js" defer></script>
 <script>
 let cfg = null;
 (async () => {
@@ -62,7 +65,13 @@ let cfg = null;
       <span><b>${API.esc(d.name)}</b><span class="s">${API.esc([d.qual, d.speciality].filter(Boolean).join(' \u00b7 '))}</span></span>
       <span class="rm">${l && l.serving != null ? t('now_serving') + ' ' + l.serving : ''}</span>
     </label>`; }).join('');
-  pick.querySelectorAll('label').forEach((l) => l.addEventListener('click', () => { pick.querySelectorAll('label').forEach((x) => x.classList.remove('on')); l.classList.add('on'); }));
+  const card = document.getElementById('formCard');
+  const go2 = (l) => { const inp = l.querySelector('input'); inp.checked = true; pick.querySelectorAll('label').forEach((x) => x.classList.remove('on')); l.classList.add('on');
+    document.getElementById('chosen').innerHTML = l.innerHTML.replace(/<input[^>]*>/, '') + '<em>' + t('choose_doctor') + ' \u203A</em>';
+    setTimeout(() => { card.classList.remove('s1'); card.classList.add('s2'); document.querySelectorAll('.stepdots i').forEach((d, i) => d.classList.toggle('on', i <= 1)); document.getElementById('name').focus({ preventScroll: true }); }, 180); };
+  pick.querySelectorAll('label').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); go2(l); }));
+  const back = () => { card.classList.remove('s2'); card.classList.add('s1'); document.querySelectorAll('.stepdots i').forEach((d, i) => d.classList.toggle('on', i === 0)); };
+  document.getElementById('chosen').onclick = back; document.getElementById('backChev').onclick = back;
 })();
 
 document.getElementById('go').onclick = async () => {
@@ -76,6 +85,7 @@ document.getElementById('go').onclick = async () => {
     const doctorId = (document.querySelector('input[name=doctor]:checked') || {}).value || cfg.doctors[0].id;
     const r = await API.call('/api/book', { method: 'POST', auth: false, body: { doctorId, name, mobile } });
     const link = location.origin + '/p/' + r.id;
+    try { localStorage.setItem('clinic.mytoken', JSON.stringify({ id: r.id, token: r.token_no || r.token, doctor: '' })); } catch (e) {}
     flap(document.getElementById('tokNo'), r.token);
     const d = cfg.doctors.find((x) => x.id === r.doctorId);
     document.getElementById('tokDoc').textContent = d ? d.name + (d.room ? ' \u00b7 ' + t('room') + ' ' + d.room : '') : '';
