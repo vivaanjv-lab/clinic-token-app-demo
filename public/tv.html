@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111518">
+<meta name="theme-color" content="#062F2E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Now serving</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+
+
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="tv">
@@ -33,6 +33,7 @@ async function refresh() {
   const v = await API.call('/api/tv', { auth: false });
   document.getElementById('clinicName').textContent = v.clinic;
   const grid = document.getElementById('grid');
+  const old = {}; document.querySelectorAll('[data-doc]').forEach((e) => { old[e.dataset.doc] = e.dataset.v; });
   grid.innerHTML = v.doctors.map((d, di) => {
     const changed = lastAnnounce[d.id] !== undefined && lastAnnounce[d.id] !== d.announce;
     if (lastAnnounce[d.id] === undefined) lastAnnounce[d.id] = d.announce;
@@ -40,13 +41,14 @@ async function refresh() {
     return `<div class="tv-card" style="--i:${di}">
       <div class="dr"><h2>${API.esc(d.name)}</h2>${d.room ? `<span class="room">${t('room')} ${API.esc(d.room)}</span>` : ''}</div>
       <div class="tv-now-label">${t('now_serving')}</div>
-      <div class="tv-now ${changed ? 'flash' : ''}">${d.serving != null ? d.serving : '\u2013'}</div>
+      <div class="flap tvbig" data-doc="${API.esc(d.id)}"></div>
       ${d.serving != null ? `<div class="say">${fill(t('tv_say'), { tok: d.serving, room: d.room || '' })}</div>` : ''}
       <div class="tv-now-label" style="margin-top:14px">${t('next_up')}</div>
       <div class="tv-next">${d.next.length ? d.next.map((n, ni) => `<div class="nx" style="--i:${ni + 1}">${n.token}${n.lane ? ' \u2605' : ''}</div>`).join('') : `<div class="nx" style="opacity:.4">\u2013</div>`}</div>
       ${d.notice ? `<div class="tv-notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : ''}
     </div>`;
   }).join('');
+  v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); flapKeep(el, old[d.id]); flap(el, d.serving != null ? d.serving : '--'); });
 }
 document.body.addEventListener('click', () => { chime(); }, { once: true });
 API.live(refresh);
