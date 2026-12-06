@@ -15,11 +15,12 @@
 <link rel="stylesheet" href="/apple.css">
 </head>
 <body>
+<a class="skip" href="#main" data-i18n="skip_content">Skip to content</a>
 <header class="hdr">
   <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
-<div class="wrap">
+<div class="wrap" id="main">
   <div class="card s1" id="formCard">
     <div class="stepdots"><i class="on"></i><i></i></div>
     <button type="button" class="backchev" id="backChev" aria-label="Back">&#8249;</button>
@@ -79,13 +80,22 @@ let cfg = null;
   document.getElementById('chosen').onclick = back; document.getElementById('backChev').onclick = back;
 })();
 
+const fieldErr = (input, msg) => {
+  document.querySelectorAll('.fmsg').forEach((m) => m.remove());
+  document.querySelectorAll('input.ferr').forEach((i) => { i.classList.remove('ferr'); i.removeAttribute('aria-invalid'); });
+  if (!input) return;
+  input.classList.add('ferr'); input.setAttribute('aria-invalid', 'true');
+  const m = document.createElement('p'); m.className = 'fmsg'; m.setAttribute('role', 'alert'); m.textContent = msg;
+  input.insertAdjacentElement('afterend', m); input.focus();
+};
 document.getElementById('go').onclick = async () => {
   const err = document.getElementById('err'); err.textContent = '';
   const name = document.getElementById('name').value.trim();
   const mobile = document.getElementById('mobile').value.trim();
-  if (!name) { err.textContent = t('name_required'); document.getElementById('name').focus(); return; }
-  if (!/^\d{10}$/.test(mobile)) { err.textContent = t('mobile_required'); document.getElementById('mobile').focus(); return; }
-  const btn = document.getElementById('go'); btn.disabled = true;
+  if (!name) { fieldErr(document.getElementById('name'), t('name_required')); return; }
+  if (!/^\d{10}$/.test(mobile)) { fieldErr(document.getElementById('mobile'), t('mobile_required')); return; }
+  fieldErr(null);
+  const btn = document.getElementById('go'); API.btnLoading(btn, true);
   try {
     const doctorId = (document.querySelector('input[name=doctor]:checked') || {}).value || cfg.doctors[0].id;
     const r = await API.call('/api/book', { method: 'POST', auth: false, body: { doctorId, name, mobile } });
@@ -100,7 +110,9 @@ document.getElementById('go').onclick = async () => {
     document.getElementById('formCard').classList.add('hidden');
     document.getElementById('doneCard').classList.remove('hidden');
     window.scrollTo({ top: 0 });
-  } catch (e) { err.textContent = e.message; btn.disabled = false; }
+    const tick = document.createElement('div'); tick.className = 'oktick'; tick.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    document.querySelector('#doneCard .ticket').prepend(tick);
+  } catch (e) { err.textContent = API.errText(e); API.btnLoading(btn, false); }
 };
 </script>
 </body>

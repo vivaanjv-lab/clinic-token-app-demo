@@ -76,6 +76,11 @@ const shots = [
   { name: 'hist', url: '/desk', w: 390, h: 600, session: { token: SESS, role: 'reception' }, js: "document.getElementById('histBox').scrollIntoView()" },
   { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
   { name: 'doctor', url: '/doctor', w: 390, h: 1400, session: { token: DSESS, role: 'doctor', doctorId: 'a' } },
+  { name: 'nf404', url: '/no-such-page', w: 390, h: 700 },
+  { name: 'bookerr', url: '/book', w: 390, h: 844, click: '#doctorPick label', js: "document.getElementById('name').value='Test';document.getElementById('mobile').value='123';document.getElementById('go').click()" },
+  { name: 'bookdone', url: '/book', w: 390, h: 844, click: '#doctorPick label', js: "document.getElementById('name').value='Kavya Nair';document.getElementById('mobile').value='9812345000';document.getElementById('go').click()", wait: 2500 },
+  { name: 'skeleton', url: '/desk', w: 390, h: 1000, session: { token: SESS, role: 'reception' }, js: "document.getElementById('queueList').innerHTML=API.skelRows(3);document.getElementById('queueList').scrollIntoView({block:'center'})" },
+  { name: 'empty', url: '/desk', w: 390, h: 1100, session: { token: SESS, role: 'reception' }, js: "document.getElementById('qSearch').value='zzz';refresh();document.getElementById('queueList').scrollIntoView({block:'center'})" },
 ];
 
 for (const s of shots) {
@@ -89,10 +94,11 @@ for (const s of shots) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'localStorage.clear();' });
   }
   await send('Page.enable');
+  if (s.pre) await s.pre();
   await send('Page.navigate', { url: B + s.url });
-  await sleep(3500); // let fetches + first SSE render settle
+  await sleep(s.wait || 3500); // let fetches + first SSE render settle
   if (s.click) { await send('Runtime.evaluate', { expression: `document.querySelector('${s.click}').click()` }); await sleep(1200); }
-  if (s.js) { await send('Runtime.evaluate', { expression: s.js }); await sleep(500); }
+  if (s.js) { await send('Runtime.evaluate', { expression: s.js }); await sleep(s.wait ? 2000 : 800); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
   console.log('shot-' + s.name + '.png');

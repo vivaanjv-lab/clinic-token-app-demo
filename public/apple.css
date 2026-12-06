@@ -223,3 +223,26 @@ html.big body{font-size:18px}html.big .hl{font-size:clamp(36px,10vw,48px)!import
 .hrow:first-child{border-top:0}.hd{font-weight:600;font-variant-numeric:tabular-nums}
 .hbar{height:8px;border-radius:4px;background:rgba(120,120,128,.14);overflow:hidden}.hbar i{display:block;height:100%;background:var(--accent,#007AFF);border-radius:4px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .hn{font-size:13px;font-variant-numeric:tabular-nums}.hs{grid-column:2/4;font-size:12px;color:var(--mut)}
+
+/* Batch 2: loading skeletons, button spinners, form states, skip link, empty states */
+.skip{position:absolute;left:-9999px;top:0;z-index:99;background:var(--navy);color:#fff;padding:10px 16px;border-radius:0 0 var(--r) 0;font:600 14px var(--sans);text-decoration:none}
+.skip:focus{left:0;outline:2px solid var(--navy-d)}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line2) 25%,var(--line) 37%,var(--line2) 63%);background-size:400% 100%;animation:sksh 1.2s ease infinite}
+@keyframes sksh{0%{background-position:100% 0}100%{background-position:0 0}}
+.skrow{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:.5px solid var(--line2);list-style:none}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.loading{position:relative;color:transparent!important;pointer-events:none;opacity:.85}
+.loading::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .7s linear infinite}
+.btn-ghost.loading::after,.b-line.loading::after,.hbtn.loading::after{border-color:var(--line);border-top-color:var(--navy)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.loading::after{animation-duration:1.8s}}
+input.ferr{box-shadow:0 0 0 3px var(--bad-t)!important}
+.fmsg{color:var(--bad);font-size:13px;font-weight:500;margin:4px 2px 0}
+.oktick{width:56px;height:56px;border-radius:50%;background:var(--ok-t);display:grid;place-items:center;margin:0 auto 10px;animation:okpop .5s var(--spring2) backwards}
+.oktick svg{width:28px;height:28px;stroke:var(--ok);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.oktick path{stroke-dasharray:30;stroke-dashoffset:30;animation:okdraw .45s .15s var(--spring) forwards}
+@keyframes okpop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes okdraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.oktick{animation:none}.oktick path{stroke-dashoffset:0;animation:none}}
+.empty .ic{display:block!important;width:56px;height:56px;margin:0 auto 10px;color:var(--mut);opacity:.7}
+.empty{padding:30px 16px!important}

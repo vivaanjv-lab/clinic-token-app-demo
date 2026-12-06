@@ -33,6 +33,12 @@ const API = {
       es.onerror = () => { poll(); }; // the browser reconnects on its own; polling covers the gap
     } catch { poll(); }
   },
+  // Localized text for an API error; falls back to the server message, then a generic line.
+  errText(e) { if (!e || !e.status) return t('err_offline'); const k = 'err_' + (e.code || 'server'); const s = t(k); return s === k ? (e.message || t('err_generic')) : s; },
+  // Button busy state: CSS spinner, disables the button.
+  btnLoading(b, on) { if (!b) return; b.classList.toggle('loading', !!on); b.disabled = !!on; },
+  // Placeholder rows shown until the first live data arrives.
+  skelRows(n) { let s = ''; for (let i = 0; i < n; i++) s += '<li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li>'; return s; },
   esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
 };
 
