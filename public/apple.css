@@ -27,6 +27,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .hdr .sub{color:var(--mut)}
 .hdr h1{font-size:17px;font-weight:600;letter-spacing:-.022em}
 .logo{background:var(--navy)!important;color:#fff!important;border-radius:11px!important}
+.hdr a:focus-visible,.hdr button:focus-visible{outline-color:var(--navy)}
 .hbtn,.langbtn,.hdr .langbtn{background:rgba(120,120,128,.14)!important;color:var(--navy)!important;border:0!important;border-radius:999px!important;padding:8px 13px!important;font-weight:600}
 .hdr .langbtn:hover{background:rgba(120,120,128,.24)!important}
 .status{background:transparent!important;color:var(--mut)!important;padding-top:8px;position:relative}
