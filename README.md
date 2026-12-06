@@ -26,3 +26,8 @@ Pages: `/` home, `/book` patient self-booking, `/p/<id>` patient token view,
    spins down after 15 idle minutes (~1 min cold start), local filesystem
    is ephemeral, so stored tokens are lost on redeploy/spin-down. For a
    demo that is acceptable; for a paying clinic move state to Postgres.
+
+## Design
+
+DESIGN.md is the design brief - read it before any UI change. Agent skills
+live in .claude/skills (impeccable, animate, review-animations).
