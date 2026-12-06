@@ -338,6 +338,31 @@ export function summary(s, doctorId, now) {
   };
 }
 
+// Last N days for the reception report: volume, no-shows, waits, consult time, rating, busiest hour. Data older than keep_days is purged anyway.
+export function history(s, now, days = 7) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const day = dayOf(now - i * 86400000);
+    const vs = Object.values(s.visits).filter((v) => v.day === day);
+    const done = vs.filter((v) => v.status === 'done');
+    const avg = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : null);
+    const hours = {};
+    vs.forEach((v) => { const h = new Date(v.created_at + IST_MS).getUTCHours(); hours[h] = (hours[h] || 0) + 1; });
+    const peak = Object.entries(hours).sort((a, b) => b[1] - a[1])[0];
+    const stars = done.filter((v) => v.stars).map((v) => v.stars);
+    out.push({
+      day, issued: vs.length, seen: done.length,
+      no_show: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').length,
+      cancelled: vs.filter((v) => v.status === 'cancelled').length,
+      walk_in: vs.filter((v) => v.source === 'walk_in').length,
+      avg_wait: avg(vs.filter((v) => v.called_at).map((v) => (v.called_at - v.created_at) / 60000)),
+      avg_consult: avg(done.filter((v) => v.done_at).map((v) => (v.done_at - (v.began_at || v.called_at || v.created_at)) / 60000)),
+      rating: avg(stars), peak_hour: peak ? +peak[0] : null,
+    });
+  }
+  return out;
+}
+
 const csvCell = (x) => { let t = x == null ? '' : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^[0-9]+$/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 export function exportCsv(s, day) {
   const hhmm = (ms) => (ms ? new Date(ms + IST_MS).toISOString().slice(11, 16) : '');
@@ -372,6 +397,7 @@ export function staffView(s, doctorId, now) {
   const mppNow = minutesPerPatient(s, doctorId, now);
   return {
     id: d.id, name: d.name, room: d.room, mpp: Math.round(minutesPerPatient(s, doctorId, now) * 10) / 10,
+    suggest: (() => { const h = q[0]; const alt = q.find((v) => v.arrived_at); return h && !h.arrived_at && alt && alt.id !== h.id ? { token: alt.token_no, name: alt.patient_first_name, next: h.token_no } : null; })(),
     serving: cur ? row(cur) : null, serving_status: cur ? cur.status : null,
     waiting: q.map((v, i) => ({ ...row(v), ahead: i, ...(() => { const e = estimateIn(s, v, q, mppNow, now); return { low: e.low, high: e.high }; })() })),
     held: vs.filter((v) => v.status === 'held').map(row), missed: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').map(row),

@@ -73,6 +73,7 @@ const shots = [
   { name: 'tv', url: '/tv', w: 1280, h: 760 },
   { name: 'deskissue', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' }, js: "document.getElementById('issuedBox').classList.remove('hidden');document.getElementById('issuedTok').textContent='12';document.getElementById('issuedQr').innerHTML=X.qr(location.origin+'/p/abcdef123456',4);document.getElementById('issuedBox').scrollIntoView()" },
   { name: 'slip', url: '/desk', w: 390, h: 700, session: { token: SESS, role: 'reception' }, js: "X.printSlip({clinic:'Sharma Family Clinic',token:'12',doctor:'Dr A. Sharma',room:'1',url:location.origin+'/p/abcdef123456'});setTimeout(()=>{const f=document.querySelector('iframe');f.contentWindow.print=()=>{};f.style.cssText='position:fixed;left:20px;top:10px;width:220px;height:640px;border:1px solid #999;background:#fff;z-index:9999'},100)" },
+  { name: 'hist', url: '/desk', w: 390, h: 600, session: { token: SESS, role: 'reception' }, js: "document.getElementById('histBox').scrollIntoView()" },
   { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
   { name: 'doctor', url: '/doctor', w: 390, h: 1400, session: { token: DSESS, role: 'doctor', doctorId: 'a' } },
 ];

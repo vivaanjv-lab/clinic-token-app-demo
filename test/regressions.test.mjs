@@ -82,3 +82,13 @@ test('pausing online booking blocks patients but not reception', () => {
   E.setPaused(s, false, T + 2);
   assert.ok(E.issueToken(s, mk('Net2', { actor: 'patient', source: 'booked', slotTime: T }), T + 3));
 });
+
+test('history rolls up days; late hint suggests an arrived patient when the head has not checked in', () => {
+  const s = demoState();
+  const a = E.issueToken(s, mk('First'), T); const b = E.issueToken(s, mk('Second'), T + 10);
+  E.arrive(s, b.id, T + 20);
+  const sv = E.staffView(s, 'a', T + 30);
+  assert.ok(sv.suggest && sv.suggest.name === 'Second');
+  const h = E.history(s, T + 40, 3);
+  assert.equal(h.length, 3); assert.ok(h[0].issued >= 2);
+});
