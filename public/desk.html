@@ -276,7 +276,7 @@ async function refresh() {
     <button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button>`, '', vi)).join('') || `<li class="muted">–</li>`;
 
   document.getElementById('seenList').innerHTML = d.seen_list.map((v, vi) => row(v, `
-    <button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button>`, v.fee ? 'Rs ' + v.fee.amount + ' ' + t('fee_' + v.fee.mode) : '', vi)).join('') || `<li class="muted">\u2013</li>`;
+    ${followLink(v)}<button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button>`, v.fee ? 'Rs ' + v.fee.amount + ' ' + t('fee_' + v.fee.mode) : '', vi)).join('') || `<li class="muted">\u2013</li>`;
 
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
@@ -293,6 +293,12 @@ async function refresh() {
   } else ub.classList.add('hidden');
 }
 
+function followLink(v) {
+  if (!v.mobile) return '';
+  const link = location.origin + '/p/' + v.id;
+  const msg = fill(t('follow_msg'), { clinic: cfg.name, name: v.name, link });
+  return `<a class="btn notify sm" target="_blank" rel="noopener" href="https://wa.me/91${API.esc(v.mobile)}?text=${encodeURIComponent(msg)}">${t('follow_btn')}</a>`;
+}
 function notifyLink(v) {
   const link = location.origin + '/p/' + v.id;
   const msg = fill(v.ahead === 0 ? t('notify_now') : t('notify_msg'), { clinic: cfg.name, tok: v.token, ahead: v.ahead, min: v.high || 0, link });
