@@ -73,7 +73,18 @@ export function normaliseMobile(raw) {
   return /^[6-9][0-9]{9}$/.test(d) ? d : null;
 }
 
-export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slotTime = null, priority = 'none', actor = 'receptionist' }, now) {
+// Patient says where they are. At the clinic: token for now. At home: a slot time today (IST "HH:MM"), 10 min to 6 h from now.
+export function resolveSlot(where, slot, now) {
+  if (where !== 'home') return now;
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(slot || ''));
+  if (!m) fail('bad_slot', 'Pick the time you will reach the clinic');
+  const t = Date.parse(`${dayOf(now)}T${m[1]}:${m[2]}:00+05:30`);
+  if (!(t >= now + 10 * 60000)) fail('bad_slot', 'Pick a time at least 10 minutes from now');
+  if (t > now + 6 * 3600e3 || dayOf(t) !== dayOf(now)) fail('bad_slot', 'Pick a time within the next 6 hours, today');
+  return t;
+}
+
+export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slotTime = null, priority = 'none', actor = 'receptionist', home = false }, now) {
   doctor(s, doctorId);
   if (actor === 'patient' && s.paused_bookings) fail('paused', 'Online booking is paused. Please see the front desk.');
   if (name != null && typeof name !== 'string') fail('bad_name', 'Name is required');
@@ -99,11 +110,30 @@ export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slot
     s.counters[key] = n;
     s.seq++;
     const id = `v${s.seq.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const v = { id, clinic: s.clinic.name, doctor_id: doctorId, day, token_no: n, patient_first_name: first, mobile: m, source, slot_time: source === 'booked' ? slotTime : null, priority, status: 'waiting', recalled: false, recall_round: 0, recall_at_done: null, created_at: now, called_at: null, began_at: null, done_at: null, hold_reason: null };
+    const v = { id, clinic: s.clinic.name, doctor_id: doctorId, day, token_no: n, patient_first_name: first, mobile: m, source, slot_time: source === 'booked' ? slotTime : null, home: !!(home && source === 'booked' && slotTime > now), priority, status: 'waiting', recalled: false, recall_round: 0, recall_at_done: null, created_at: now, called_at: null, began_at: null, done_at: null, hold_reason: null };
     s.visits[id] = v;
     log(s, now, v, 'issue', actor);
     return v;
   });
+}
+
+// A booked patient whose slot is still in the future and who has not arrived holds a place, but is not in the live queue yet.
+export const isReserved = (v, now) => v.status === 'waiting' && v.home && v.source === 'booked' && !v.recalled && v.priority === 'none' && Number.isFinite(v.slot_time) && v.slot_time > now && !v.arrived_at;
+export const reservedOf = (s, doctorId, now) => visitsOf(s, doctorId, dayOf(now)).filter((v) => isReserved(v, now)).sort((a, b) => a.slot_time - b.slot_time || a.token_no - b.token_no);
+
+// Live queue plus reserved slots, in the order the doctor will see them. A reserved patient goes in front of
+// the first waiting patient who would start at or after the reserved slot time (one patient per mpp minutes).
+export function projected(s, doctorId, now, mpp = minutesPerPatient(s, doctorId, now)) {
+  const q = order(s, doctorId, now);
+  const R = reservedOf(s, doctorId, now);
+  const out = [];
+  let qi = 0, ri = 0;
+  while (qi < q.length || ri < R.length) {
+    const startAt = now + out.length * mpp * 60000;
+    if (ri < R.length && (qi >= q.length || R[ri].slot_time <= startAt)) out.push(R[ri++]);
+    else out.push(q[qi++]);
+  }
+  return out;
 }
 
 // Waiting patients in the order the doctor will see them.
@@ -112,7 +142,7 @@ export function order(s, doctorId, now) {
   const w = visitsOf(s, doctorId, day).filter((v) => v.status === 'waiting');
   const byTok = (a, b) => a.token_no - b.token_no;
   const recalled = w.filter((v) => v.recalled).sort(byTok);
-  const rest = w.filter((v) => !v.recalled);
+  const rest = w.filter((v) => !v.recalled && !isReserved(v, now));
   const rank = (v) => (v.priority === 'emergency' ? 0 : 1);
   const prio = rest.filter((v) => v.priority !== 'none').sort((a, b) => rank(a) - rank(b) || a.created_at - b.created_at || byTok(a, b));
   const norm = rest.filter((v) => v.priority === 'none');
@@ -321,16 +351,20 @@ export function estimate(s, visitId, now) {
   if (['cancelled', 'closed'].includes(v.status)) return { state: v.status, ahead: 0, low: 0, high: 0 };
   if (v.status === 'not_here') return { state: 'not_here', ahead: 0, low: 0, high: 0 };
   if (v.status === 'held') return { state: 'held', ahead: 0, low: 0, high: 0 };
-  return estimateIn(s, v, order(s, v.doctor_id, now), minutesPerPatient(s, v.doctor_id, now), now);
+  const mpp = minutesPerPatient(s, v.doctor_id, now);
+  return estimateIn(s, v, projected(s, v.doctor_id, now, mpp), mpp, now);
 }
 function estimateIn(s, v, q, mpp, now) {
   const ahead = q.findIndex((x) => x.id === v.id);
   const n = activeNotice(s, v.doctor_id, now);
   const delay = n ? n.minutes_late : 0;
-  const low = Math.round(ahead * mpp * RULES.lowMul + delay);
-  const high = Math.round(ahead * mpp * RULES.highMul + delay);
+  let low = Math.round(ahead * mpp * RULES.lowMul + delay);
+  let high = Math.round(ahead * mpp * RULES.highMul + delay);
+  const resAhead = q.slice(0, Math.max(0, ahead)).filter((x) => isReserved(x, now));
+  if (isReserved(v, now)) { const toSlot = Math.max(0, Math.round((v.slot_time - now) / 60000)); low = Math.max(low, toSlot); high = Math.max(high, toSlot); }
+  const res = resAhead.length ? { reserved_ahead: resAhead.length, reserved_slot: resAhead[resAhead.length - 1].slot_time } : {};
   const state = ahead <= RULES.comeNowAhead ? 'come_now' : ahead <= RULES.startLeavingAhead ? 'start_leaving' : 'waiting';
-  return { state, ahead, low, high, mpp, delay };
+  return { state, ahead, low, high, mpp, delay, ...res, ...(isReserved(v, now) ? { reserved: true, slot_time: v.slot_time } : {}) };
 }
 
 // What a patient is allowed to see: only their own place. No other names or mobiles.
@@ -429,13 +463,13 @@ export function staffView(s, doctorId, now) {
   const d = s.doctors.find((x) => x.id === doctorId);
   const cur = serving(s, doctorId, now);
   const vs = visitsOf(s, doctorId, day);
-  const q = order(s, doctorId, now);
+  const q = projected(s, doctorId, now);
   const mppNow = minutesPerPatient(s, doctorId, now);
   return {
     id: d.id, name: d.name, room: d.room, mpp: Math.round(minutesPerPatient(s, doctorId, now) * 10) / 10,
     suggest: (() => { const h = q[0]; const alt = q.find((v) => v.arrived_at); return h && !h.arrived_at && alt && alt.id !== h.id ? { token: alt.token_no, name: alt.patient_first_name, next: h.token_no } : null; })(),
     serving: cur ? row(cur) : null, serving_status: cur ? cur.status : null,
-    waiting: q.map((v, i) => ({ ...row(v), ahead: i, ...(() => { const e = estimateIn(s, v, q, mppNow, now); return { low: e.low, high: e.high }; })() })),
+    waiting: q.map((v, i) => ({ ...row(v), ahead: i, reserved: isReserved(v, now), ...(() => { const e = estimateIn(s, v, q, mppNow, now); return { low: e.low, high: e.high }; })() })),
     seen_list: vs.filter((v) => v.status === 'done').sort((a, b) => (b.done_at || 0) - (a.done_at || 0)).slice(0, 30).map(row),
     held: vs.filter((v) => v.status === 'held').map(row), missed: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').map(row),
     notice: activeNotice(s, doctorId, now), summary: summary(s, doctorId, now),

@@ -262,7 +262,7 @@ async function refresh() {
   const needle = (document.getElementById('qSearch').value || '').trim().toLowerCase();
   const W = d.waiting.filter((v) => !needle || (v.name + ' ' + v.token + ' ' + (v.mobile || '')).toLowerCase().includes(needle));
   q.innerHTML = W.length ? W.map((v, vi) => row(v, `
-    ${notifyLink(v)}<button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button><button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button><button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
+    ${v.reserved ? `<button class="btn" onclick="act('/api/arrive','${v.id}')">${t('mark_arrived')}</button>` : notifyLink(v)}<button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button><button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button><button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
     `${v.ahead + ' ' + t('ahead_n') + ' · ~' + (v.ahead > 0 ? v.low + '-' + v.high : 0) + ' ' + t('minutes')}`, vi)).join('')
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M6 11v7m12-7v7M4 18h16M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
@@ -306,7 +306,7 @@ function notifyLink(v) {
   return `<a class="btn notify sm" target="_blank" rel="noopener" href="https://wa.me/91${API.esc(v.mobile)}?text=${encodeURIComponent(msg)}">${t('notify')}</a>`;
 }
 function row(v, actions, extra, i = 0) {
-  const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.here ? `<span class="pill here">${t('here_pill')}</span>` : '') + (v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
+  const pills = (v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : '') + (v.here ? `<span class="pill here">${t('here_pill')}</span>` : '') + (v.reserved ? `<span class="pill book">${t('reserved_pill')} ${new Date(v.slot_time).toLocaleTimeString(LOCALE(), { hour: 'numeric', minute: '2-digit' })}</span>` : v.source === 'booked' ? `<span class="pill book">${t('booked')}</span>` : '');
   return `<li style="--i:${i}"><div class="tok ${v.status === 'held' ? 'held' : ''}">${v.token}</div>
     <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${pills}</div>
     <div class="dt">${API.esc(v.mobile)} · ${v.waited_min} ${t('minutes')} ${extra ? '· ' + API.esc(extra) : ''}</div></div>

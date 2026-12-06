@@ -153,3 +153,32 @@ test('hold reasons and reopen of a closed token', () => {
   assert.equal(E.order(s, 'a', T0 + MIN)[0].id, v.id);
   assert.throws(() => E.reopen(s, v.id, T0 + MIN), { code: 'cannot_reopen' });
 });
+
+// ---- walk-in vs booked slot (reserved) ----
+import * as EE from '../src/engine.mjs';
+import test2 from 'node:test';
+import assert2 from 'node:assert/strict';
+test2('walk-in behind a reserved slot counts it ahead and ETA reflects it', () => {
+  const s = EE.newState({ name: 'T' }, [{ name: 'Dr', id: 'd1' }]);
+  const t0 = Date.parse('2026-12-07T11:30:00+05:30');
+  const first = EE.issueToken(s, { doctorId: 'd1', name: 'A', mobile: '9876543210' }, t0 - 600000);
+  const res = EE.issueToken(s, { doctorId: 'd1', name: 'R', mobile: '9876543211', source: 'booked', slotTime: t0 + 5 * 60000, home: true, actor: 'patient' }, t0 - 3600000);
+  const walk = EE.issueToken(s, { doctorId: 'd1', name: 'W', mobile: '9876543212' }, t0);
+  assert2.equal(EE.estimate(s, first.id, t0).ahead, 0);
+  const e = EE.estimate(s, walk.id, t0);
+  assert2.equal(e.ahead, 2); assert2.equal(e.reserved_ahead, 1);
+  assert2.equal(EE.estimate(s, res.id, t0).ahead, 1);
+  // reserved patient is not called before slot: Next calls A, then W (R not arrived, slot not reached)
+  assert2.equal(EE.callNext(s, 'd1', t0).id, first.id);
+  assert2.equal(EE.callNext(s, 'd1', t0 + 60000).id, walk.id);
+  // once slot time passes R joins the live queue
+  assert2.equal(EE.order(s, 'd1', t0 + 6 * 60000)[0].id, res.id);
+});
+test2('resolveSlot rules', () => {
+  const now = Date.parse('2026-12-07T11:00:00+05:30');
+  assert2.equal(EE.resolveSlot('clinic', null, now), now);
+  assert2.equal(EE.resolveSlot('home', '11:35', now), Date.parse('2026-12-07T11:35:00+05:30'));
+  assert2.throws(() => EE.resolveSlot('home', '11:05', now));
+  assert2.throws(() => EE.resolveSlot('home', '18:00', now));
+  assert2.throws(() => EE.resolveSlot('home', null, now));
+});
