@@ -60,6 +60,7 @@
 <script src="/orb.js" defer></script>
 <script>
 const visitId = location.pathname.split('/p/')[1] || '';
+if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => X.subscribePush(visitId), 1500);
 paintTheme();
 const $ = (id) => document.getElementById(id);
 const cls = { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' };
@@ -67,7 +68,7 @@ function setStat(id, val) { const el = $(id); el.classList.remove('skel'); el.te
 function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').classList.remove('hidden'); $('missH').textContent = t(h); $('missP').textContent = t(p); }
 
 let lastSt = null, wasNear = false;
-$('alertBtn').onclick = async () => { const r = await X.askAlerts(); $('alertBtn').classList.add('hidden'); if (r === 'on') X.alert(t('notify_on'), ''); };
+$('alertBtn').onclick = async () => { const r = await X.askAlerts(); $('alertBtn').classList.add('hidden'); if (r === 'on') { X.alert(t('notify_on'), ''); X.subscribePush(visitId); } };
 document.querySelectorAll('#stars button').forEach((b) => { b.onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/rate`, { method: 'POST', auth: false, body: { stars: +b.dataset.s } }); refresh(); } catch (e) {} }; });
 $('hereBtn').onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/here`, { method: 'POST', auth: false, body: {} }); if (navigator.vibrate) navigator.vibrate(15); refresh(); } catch (e) {} };
 async function refresh() {

@@ -92,3 +92,17 @@ test('history rolls up days; late hint suggests an arrived patient when the head
   const h = E.history(s, T + 40, 3);
   assert.equal(h.length, 3); assert.ok(h[0].issued >= 2);
 });
+
+import crypto from 'node:crypto';
+import * as P from '../src/push.mjs';
+test('web push payload round-trips (RFC 8291) and VAPID header is well formed; only real push hosts allowed', () => {
+  const ua = crypto.createECDH('prime256v1'); ua.generateKeys(); const auth = crypto.randomBytes(16).toString('base64url');
+  const body = P.encrypt('Token 12: your turn', ua.getPublicKey().toString('base64url'), auth);
+  assert.equal(P.decrypt(body, ua, auth), 'Token 12: your turn');
+  const v = P.genVapid(); const h = P.vapidAuth('https://fcm.googleapis.com/fcm/send/abc', v);
+  assert.match(h, /^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=[\w-]+$/);
+  const [hd, cl, sg] = h.slice(8).split(',')[0].split('.');
+  const pub = crypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: Buffer.from(v.pub, 'base64url').subarray(1, 33).toString('base64url'), y: Buffer.from(v.pub, 'base64url').subarray(33).toString('base64url') }, format: 'jwk' });
+  assert.ok(crypto.verify('sha256', Buffer.from(hd + '.' + cl), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sg, 'base64url')));
+  assert.ok(P.okEndpoint('https://fcm.googleapis.com/x')); assert.ok(!P.okEndpoint('http://fcm.googleapis.com/x')); assert.ok(!P.okEndpoint('https://169.254.169.254/x')); assert.ok(!P.okEndpoint('https://evil.example/x'));
+});
