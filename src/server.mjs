@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as E from './engine.mjs';
+import * as P from './push.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, '..', 'public');
@@ -38,11 +39,29 @@ const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html
 
 export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState } = {}) {
   let state = dataFile && fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : seed();
+  if (!state.vapid) state.vapid = P.genVapid();
+  // Free Web Push: tell patients who allowed it when they are 2 ahead and when they are called.
+  let sweeping = false;
+  const pushSweep = async () => {
+    if (sweeping) return; sweeping = true;
+    try {
+      const nowMs = Date.now();
+      for (const v of Object.values(state.visits)) {
+        if (!v.push || v.day !== E.dayOf(nowMs)) continue;
+        let msg = null;
+        if ((v.status === 'called' || v.status === 'in_consult') && !v.pc) { v.pc = 1; msg = { t: 'Your turn', b: `Token ${v.token_no}: please go in now.` }; }
+        else if (v.status === 'waiting' && !v.pn) { const e = E.estimate(state, v.id, nowMs); if (e.ahead > 0 && e.ahead <= 2) { v.pn = 1; msg = { t: 'Almost your turn', b: `Token ${v.token_no}: ${e.ahead} ahead of you.` }; } }
+        if (!msg) continue;
+        const code = await P.send(v.push, JSON.stringify({ title: msg.t, body: msg.b, url: '/p/' + v.id }), state.vapid);
+        if (code === 404 || code === 410) delete v.push;
+      }
+    } catch (e) {} finally { sweeping = false; }
+  };
   const sessions = new Map(); // token -> {role, doctorId}
   const clients = new Set();
   let saveTimer = null; let lastVersion = state.version;
   const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); }, 200); };
-  const afterWrite = () => { if (state.version !== lastVersion) { lastVersion = state.version; save(); for (const c of clients) c.write(`data: ${state.version}\n\n`); } };
+  const afterWrite = () => { if (state.version !== lastVersion) { lastVersion = state.version; save(); pushSweep(); for (const c of clients) c.write(`data: ${state.version}\n\n`); } };
   const viewCache = { key: '', map: new Map() };
   const attempts = new Map(); // ip -> {n, until}
   const bookAttempts = new Map(); // ip -> [timestamps]
@@ -88,6 +107,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       return json(res, 200, { now, clinic: { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, theme: state.clinic.theme_colour }, version: state.version, doctors: ids.map((id) => E.staffView(state, id, now)), undo: state.undo && now - state.undo.at <= E.RULES.undoMs && (sess.role === 'reception' ? state.undo.actor === 'receptionist' : state.undo.actor === `doctor:${sess.doctorId}`) ? { action: state.undo.action, left_ms: E.RULES.undoMs - (now - state.undo.at) } : null });
     }
 
+    if (m === 'GET' && p === '/api/push-key') return json(res, 200, { key: state.vapid.pub });
     if (m === 'GET' && p === '/api/history') { need(sess, 'reception'); return json(res, 200, { days: E.history(state, now, 7) }); }
     if (m === 'GET' && p === '/api/export.csv') {
       need(sess, 'reception');
@@ -97,7 +117,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
 
     if (m === 'GET' && p === '/api/tv') return json(res, 200, E.tvView(state, now));
 
-    let mm = p.match(/^\/api\/p\/([A-Za-z0-9]{6,40})(\/cancel|\/rate|\/here)?$/);
+    let mm = p.match(/^\/api\/p\/([A-Za-z0-9]{6,40})(\/cancel|\/rate|\/here|\/push)?$/);
     if (mm) {
       const v = state.visits[mm[1]];
       if (!v) return json(res, 404, { error: 'no_visit', message: 'Token not found' });
@@ -108,6 +128,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
         let t = viewCache.map.get(v.id); if (!t) { t = JSON.stringify(E.patientView(state, v.id, now)); viewCache.map.set(v.id, t); }
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(t);
       }
+      if (m === 'POST' && mm[2] === '/push') { const b = await readBody(req); const sub = b && b.subscription; if (!sub || !P.okEndpoint(sub.endpoint) || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string' || sub.keys.p256dh.length > 200 || sub.keys.auth.length > 60) return json(res, 400, { error: 'bad_subscription' }); v.push = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }; save(); return json(res, 200, { ok: true }); }
       if (m === 'POST' && mm[2] === '/here') { E.arrive(state, v.id, now); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
       if (m === 'POST' && mm[2] === '/rate') { const b = await readBody(req); E.rate(state, v.id, b.stars, now); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
       if (m === 'POST' && mm[2]) { E.cancel(state, v.id, now, 'patient'); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
@@ -175,6 +196,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       console.error(e); json(res, 500, { error: 'server', message: 'Something went wrong' });
     }
   });
+  const pushTimer = setInterval(pushSweep, 20000); pushTimer.unref();
   const beat = setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 25000); beat.unref();
   return { server, get state() { return state; }, sessions, close: () => { clearTimeout(saveTimer); clearInterval(beat); for (const c of clients) c.end(); server.close(); } };
 }

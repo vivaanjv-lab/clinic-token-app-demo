@@ -37,6 +37,21 @@ const X = {
     } catch (e) {}
   },
   // Local alerts on the patient's phone while the page is open: notification, vibration, tab title.
+  // Real push (works with the tab closed on Android/Chrome/Firefox, and iPhone when installed to the home screen). Silent no-op if unsupported.
+  async subscribePush(visitId) {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return false;
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      const { key } = await (await fetch('/api/push-key')).json();
+      const pad = '='.repeat((4 - (key.length % 4)) % 4);
+      const raw = atob((key + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      const app = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: app }));
+      const r = await fetch('/api/p/' + encodeURIComponent(visitId) + '/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON() }) });
+      return r.ok;
+    } catch (e) { return false; }
+  },
   async askAlerts() {
     if (!('Notification' in window)) return 'off';
     if (Notification.permission === 'default') await Notification.requestPermission();
