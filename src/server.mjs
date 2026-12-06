@@ -30,7 +30,7 @@ export function demoState() {
 const CLINIC_INFO = {
   days: 'Mon to Sat', hours: [[10, 13], [17, 20]],
   address: 'Shop 4, Shivtirth Apartments, Karve Road, Kothrud, Pune 411038',
-  phone: '+91 98765 43210', languages: 'English, Hindi, Marathi',
+  phone: '+91 98765 43210', review_url: 'https://www.google.com/search?q=Sharma+Family+Clinic+Kothrud+Pune+reviews', languages: 'English, Hindi, Marathi',
   doctors: { a: { initials: 'AS', qual: 'MBBS, MD', speciality: 'General Medicine' }, b: { initials: 'RI', qual: 'MBBS, DCH', speciality: 'Paediatrics' } },
 };
 
@@ -84,7 +84,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
     E.tick(state, now);
     const sess = authed(req);
 
-    if (m === 'GET' && p === '/api/config') return json(res, 200, { paused: !!state.paused_bookings, name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
+    if (m === 'GET' && p === '/api/config') return json(res, 200, { paused: !!state.paused_bookings, name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, review_url: process.env.CLINIC_REVIEW_URL || CLINIC_INFO.review_url || '', languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
 
     if (m === 'POST' && p === '/api/login') {
       const b = await readBody(req);

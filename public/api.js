@@ -121,3 +121,12 @@ function flap(el, val) {
 
 // Restore a flap's previous value after its container was re-rendered, so the next flap() animates.
 function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl${c === '-' ? ' nil' : ''}">${API.esc(c)}</span>`).join(''); }
+
+// Keep the screen awake on the TV, reception and doctor pages (a sleeping TV or tablet hides the queue).
+(function () {
+  if (!/^\/(tv|desk|doctor)\/?$/.test(location.pathname) || !('wakeLock' in navigator)) return;
+  var lock = null;
+  function grab() { navigator.wakeLock.request('screen').then(function (l) { lock = l; window.__wakeLock = true; l.addEventListener('release', function () { window.__wakeLock = false; }); }).catch(function () {}); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') grab(); });
+  grab();
+})();
