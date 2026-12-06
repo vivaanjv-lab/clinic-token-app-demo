@@ -106,3 +106,11 @@ test('web push payload round-trips (RFC 8291) and VAPID header is well formed; o
   assert.ok(crypto.verify('sha256', Buffer.from(hd + '.' + cl), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sg, 'base64url')));
   assert.ok(P.okEndpoint('https://fcm.googleapis.com/x')); assert.ok(!P.okEndpoint('http://fcm.googleapis.com/x')); assert.ok(!P.okEndpoint('https://169.254.169.254/x')); assert.ok(!P.okEndpoint('https://evil.example/x'));
 });
+
+test('emergency goes before senior and normal, reception only', () => {
+  const s = demoState();
+  E.issueToken(s, mk('Norm'), T); E.issueToken(s, mk('Old', { priority: 'senior' }), T + 1); const e = E.issueToken(s, mk('Emerg', { priority: 'emergency' }), T + 2);
+  assert.equal(E.order(s, 'a', T + 3)[0].id, e.id);
+  const p = E.issueToken(s, mk('Fake', { priority: 'emergency', actor: 'patient', source: 'booked', slotTime: T }), T + 4);
+  assert.equal(p.priority, 'none');
+});
