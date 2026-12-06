@@ -49,7 +49,7 @@
     </div>
   </div>
   <div class="center hidden" id="hereBox"><button class="btn-ghost" id="hereBtn" type="button" data-i18n="here_btn">I'm at the clinic</button><p class="muted hidden" id="hereOk" data-i18n="here_ok">The front desk knows you are here</p></div>
-  <div class="card center hidden" id="rateCard"><h2 data-i18n="rate_h">How was your visit?</h2><div class="stars" id="stars"><button type="button" data-s="1" aria-label="1">★</button><button type="button" data-s="2" aria-label="2">★</button><button type="button" data-s="3" aria-label="3">★</button><button type="button" data-s="4" aria-label="4">★</button><button type="button" data-s="5" aria-label="5">★</button></div><p class="muted hidden" id="rateThanks" data-i18n="rate_thanks">Thank you</p></div>
+  <div class="card center hidden" id="rateCard"><h2 data-i18n="rate_h">How was your visit?</h2><div class="stars" id="stars"><button type="button" data-s="1" aria-label="1">★</button><button type="button" data-s="2" aria-label="2">★</button><button type="button" data-s="3" aria-label="3">★</button><button type="button" data-s="4" aria-label="4">★</button><button type="button" data-s="5" aria-label="5">★</button></div><p class="muted hidden" id="rateThanks" data-i18n="rate_thanks">Thank you</p><a class="btn b-line hidden" id="gReview" target="_blank" rel="noopener" data-i18n="review_google" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Review us on Google</a></div>
   <div class="center" id="cancelCard"><button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button></div>
   <div class="footer" id="updated"></div>
   </div>
@@ -147,6 +147,7 @@ window.addEventListener('offline', () => { const o = $('offlineBox'); o.classLis
   fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
     var d = String(cfg.phone || '').replace(/[^\d+]/g, '');
     if (c && d) { c.href = 'tel:' + d; c.classList.remove('hidden'); }
+    var g = document.getElementById('gReview'); if (g && cfg.review_url) { g.href = cfg.review_url; g.classList.remove('hidden'); }
   }).catch(function () {});
 })();
 </script>

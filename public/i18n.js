@@ -336,3 +336,5 @@ function applyLang(root = document) {
   const lb = root.querySelector('.langbtn'); if (lb) lb.textContent = LANG === 'en' ? 'हिंदी' : 'English';
 }
 document.addEventListener('DOMContentLoaded', () => applyLang());
+Object.assign(I18N.en, { review_google: 'Review us on Google' });
+Object.assign(I18N.hi, { review_google: 'Google पर हमें रेटिंग दें' });
