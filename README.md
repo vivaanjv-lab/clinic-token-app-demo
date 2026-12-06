@@ -27,6 +27,13 @@ Pages: `/` home, `/book` patient self-booking, `/p/<id>` patient token view,
    is ephemeral, so stored tokens are lost on redeploy/spin-down. For a
    demo that is acceptable; for a paying clinic move state to Postgres.
 
+## Keep the queue across restarts (free)
+
+Render's free disk is wiped on every restart. Set UPSTASH_REDIS_REST_URL and
+UPSTASH_REDIS_REST_TOKEN (free Upstash Redis, no card) and the server saves
+the state there (compressed) and restores it on boot. Without them it uses
+the local file only.
+
 ## Design
 
 DESIGN.md is the design brief - read it before any UI change. Agent skills

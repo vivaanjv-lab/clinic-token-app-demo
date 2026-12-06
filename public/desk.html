@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Reception desk</title>
+<meta name="description" content="Live clinic queue: get a token on your phone and see your turn in real time.">
 
 
 <link rel="stylesheet" href="/style.css">
@@ -230,7 +231,7 @@ async function paintHist() {
     const { days } = await API.call('/api/history');
     const mx = Math.max(1, ...days.map((d) => d.issued));
     const hh = (h) => h == null ? '\u2013' : (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
-    document.getElementById('histBox').innerHTML = days.filter((d, i) => i === 0 || d.issued).map((d) => `<div class="hrow"><span class="hd">${API.esc(d.day.slice(5))}</span><span class="hbar"><i style="width:${Math.round(d.issued / mx * 100)}%"></i></span><span class="hn">${d.issued} ${t('hist_issued')}</span><span class="hs">${d.avg_wait == null ? '' : d.avg_wait + 'm ' + t('hist_wait') + ' \u00b7 '}${d.no_show ? d.no_show + ' ' + t('not_here') + ' \u00b7 ' : ''}${d.rating ? d.rating + '\u2605 \u00b7 ' : ''}${t('hist_peak')} ${hh(d.peak_hour)}</span></div>`).join('');
+    document.getElementById('histBox').innerHTML = days.filter((d, i) => i === 0 || d.issued).map((d) => `<div class="hrow"><span class="hd">${API.esc(d.day.slice(5))}</span><span class="hbar"><i style="width:${Math.round(d.issued / mx * 100)}%"></i></span><span class="hn">${d.issued} ${t('hist_issued')}</span><span class="hs">${d.avg_wait == null ? '' : d.avg_wait + 'm ' + t('hist_wait') + ' \u00b7 '}${d.no_show ? d.no_show + ' ' + t('not_here') + ' \u00b7 ' : ''}${d.rating ? d.rating + '\u2605 \u00b7 ' : ''}${t('hist_peak')} ${hh(d.peak_hour)}</span></div>`).join('') + days.filter((d) => d.feedback && d.feedback.length).slice(0, 2).map((d) => d.feedback.map((f) => `<div class="fbrow">${API.esc(d.day.slice(5))} · #${f.token} · ${'\u2605'.repeat(f.stars)}${f.comment ? ' · ' + API.esc(f.comment) : ''}</div>`).join('')).join('');
   } catch (e) {}
 }
 async function refresh() {

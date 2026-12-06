@@ -189,13 +189,15 @@ export function skip(s, doctorId, now, actor = 'doctor') {
 }
 
 // Patient rates the visit once it is done (1-5). Feeds the doctor's rating stat; no free text, so nothing personal is stored.
-export function rate(s, visitId, stars, now) {
+export function rate(s, visitId, stars, now, comment) {
   const n = Math.round(Number(stars));
   if (!(n >= 1 && n <= 5)) fail('bad_rating', 'Rating must be 1 to 5');
   return mutate(s, now, 'patient', 'rate', () => {
     const v = visit(s, visitId);
     if (v.status !== 'done') fail('cannot_rate', 'You can rate after your visit');
-    v.stars = n; return v;
+    v.stars = n;
+    if (typeof comment === 'string' && n <= 3) v.comment = comment.trim().slice(0, 200);
+    return v;
   }, { undoable: false });
 }
 
@@ -391,6 +393,7 @@ export function history(s, now, days = 7) {
       avg_consult: avg(done.filter((v) => v.done_at).map((v) => (v.done_at - (v.began_at || v.called_at || v.created_at)) / 60000)),
       fees: vs.reduce((a, v) => a + (v.fee && v.fee.mode !== 'later' ? v.fee.amount : 0), 0),
       rating: avg(stars), peak_hour: peak ? +peak[0] : null,
+      feedback: done.filter((v) => v.stars && v.stars <= 3).map((v) => ({ token: v.token_no, stars: v.stars, comment: v.comment || '' })),
     });
   }
   return out;

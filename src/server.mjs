@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as E from './engine.mjs';
 import * as P from './push.mjs';
+import { remoteFromEnv } from './remote.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, '..', 'public');
@@ -37,7 +38,7 @@ const CLINIC_INFO = {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html' };
 
-export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState } = {}) {
+export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState, remote = null } = {}) {
   let state = dataFile && fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : seed();
   if (!state.vapid) state.vapid = P.genVapid();
   // Free Web Push: tell patients who allowed it when they are 2 ahead and when they are called.
@@ -60,7 +61,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   const sessions = new Map(); // token -> {role, doctorId}
   const clients = new Set();
   let saveTimer = null; let lastVersion = state.version;
-  const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); }, 200); };
+  const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); if (remote) remote.put(JSON.stringify(state)).catch((e) => console.error('remote save failed', e.message)); }, 200); };
   const afterWrite = () => { if (state.version !== lastVersion) { lastVersion = state.version; save(); pushSweep(); for (const c of clients) c.write(`data: ${state.version}\n\n`); } };
   const viewCache = { key: '', map: new Map() };
   const attempts = new Map(); // ip -> {n, until}
@@ -69,8 +70,11 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   const json = (res, code, body) => { const t = JSON.stringify(body); res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(t); };
   const readBody = (req) => new Promise((resolve, reject) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 20000) { reject(new E.EngineError('too_big')); req.destroy(); } }); req.on('end', () => { try { const j = b ? JSON.parse(b) : {}; if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('x'); resolve(j); } catch { reject(new E.EngineError('bad_json')); } }); });
   // Behind Render's proxy the socket IP is the proxy for everyone, so use the forwarded client IP.
-  const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'x';
-  const authed = (req) => sessions.get(req.headers['x-session'] || '') || null;
+  // The proxy appends the real client IP at the END of the list; the first entries can be forged by the caller, which would defeat the PIN lockout.
+  const clientIp = (req) => { const l = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); return l[l.length - 1] || req.socket.remoteAddress || 'x'; };
+  const SESSION_MS = 12 * 3600e3;
+  const authed = (req) => { const k = req.headers['x-session'] || ''; const s = sessions.get(k); if (!s) return null; if (Date.now() - s.at > SESSION_MS) { sessions.delete(k); return null; } return s; };
+  const acctFails = new Map(); // role|doctor -> [timestamps]: caps guessing across ALL IPs
   const need = (sess, role, doctorId) => {
     if (!sess) throw new E.EngineError('auth', 'Sign in first');
     if (role === 'reception' && sess.role !== 'reception') throw new E.EngineError('forbidden', 'Reception only');
@@ -90,14 +94,17 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       const b = await readBody(req);
       // lockout is per client IP and per account, so wrong doctor PINs never lock reception out
       const ip = `${clientIp(req)}|${b.role}|${b.doctorId || ''}`;
+      const acct = `${b.role}|${b.doctorId || ''}`;
+      const af = (acctFails.get(acct) || []).filter((t) => now - t < 60000);
+      if (af.length >= 20) return json(res, 429, { error: 'too_many', message: 'Too many tries. Wait a minute.' });
       const a = attempts.get(ip) || { n: 0, until: 0 };
       if (a.until > now) return json(res, 429, { error: 'too_many', message: 'Too many tries. Wait a minute.' });
       let ok = false; let session = null;
       if (b.role === 'reception') { ok = checkPin(b.pin, state.clinic.reception_pin_hash); session = { role: 'reception' }; }
       else if (b.role === 'doctor') { const d = state.doctors.find((x) => x.id === b.doctorId && x.active); ok = !!d && checkPin(b.pin, d.pin_hash); session = { role: 'doctor', doctorId: b.doctorId }; }
-      if (!ok) { a.n++; if (a.n >= 5) { a.until = now + 60000; a.n = 0; } attempts.set(ip, a); return json(res, 401, { error: 'bad_pin', message: 'Wrong PIN' }); }
+      if (!ok) { af.push(now); acctFails.set(acct, af); a.n++; if (a.n >= 5) { a.until = now + 60000; a.n = 0; } attempts.set(ip, a); return json(res, 401, { error: 'bad_pin', message: 'Wrong PIN' }); }
       attempts.delete(ip);
-      const token = crypto.randomBytes(18).toString('hex'); sessions.set(token, session);
+      const token = crypto.randomBytes(18).toString('hex'); sessions.set(token, { ...session, at: Date.now() });
       return json(res, 200, { session: token, role: session.role, doctorId: session.doctorId || null });
     }
 
@@ -130,7 +137,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       }
       if (m === 'POST' && mm[2] === '/push') { const b = await readBody(req); const sub = b && b.subscription; if (!sub || !P.okEndpoint(sub.endpoint) || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string' || sub.keys.p256dh.length > 200 || sub.keys.auth.length > 60) return json(res, 400, { error: 'bad_subscription' }); v.push = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }; save(); return json(res, 200, { ok: true }); }
       if (m === 'POST' && mm[2] === '/here') { E.arrive(state, v.id, now); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
-      if (m === 'POST' && mm[2] === '/rate') { const b = await readBody(req); E.rate(state, v.id, b.stars, now); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
+      if (m === 'POST' && mm[2] === '/rate') { const b = await readBody(req); E.rate(state, v.id, b.stars, now, b.comment); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
       if (m === 'POST' && mm[2]) { E.cancel(state, v.id, now, 'patient'); afterWrite(); return json(res, 200, E.patientView(state, v.id, now)); }
     }
 
@@ -184,7 +191,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   }
 
   const server = http.createServer(async (req, res) => {
-    res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('x-frame-options', 'DENY'); res.setHeader('referrer-policy', 'no-referrer');
+    res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('x-frame-options', 'DENY'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('content-security-policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
     const url = new URL(req.url, 'http://x');
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
@@ -205,7 +212,12 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8080);
-  const app = createApp({ dataFile: process.env.DATA_FILE || path.join(here, '..', 'data', 'state.json') });
+  const dataFile = process.env.DATA_FILE || path.join(here, '..', 'data', 'state.json');
+  const remote = remoteFromEnv();
+  if (remote) { try { const txt = await remote.get(); if (txt) { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile, txt); console.log('state restored from remote store'); } } catch (e) { console.error('remote restore failed', e.message); } }
+  const app = createApp({ dataFile, remote });
   setInterval(() => { E.purge(app.state, Date.now()); }, 6 * 3600e3);
+  // Render stops the instance with SIGTERM: flush the latest state first so nothing from the last second is lost.
+  process.on('SIGTERM', async () => { try { const t = JSON.stringify(app.state); fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile, t); if (remote) await remote.put(t); } catch (e) {} process.exit(0); });
   app.server.listen(port, '0.0.0.0', () => console.log(`Clinic token app on http://localhost:${port}  (demo PINs: reception 1234, Dr Sharma 1111, Dr Iyer 2222)`));
 }
