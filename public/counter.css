@@ -1,0 +1,106 @@
+/* Counter Window preview layer (branch counter-window). Loaded last. One object (the reception counter hatch), a drawn calm scene, matched radii, 3 elevation levels. */
+:root{
+  color-scheme:light;
+  --wall:#E3EEE9; --paper:#E3EEE9; --card:#FFFEFB; --ink:#17302D; --mut:#4A5F5B; --line:rgba(23,48,45,.16); --line2:rgba(23,48,45,.08);
+  --navy:#0B6B63; --navy-d:#08504A; --tint:rgba(11,107,99,.16); --brick:#0B6B63; --brick-t:rgba(11,107,99,.12);
+  --cta:#17302D; --cta-d:#0E211F; --wood:#C58B57; --wood-d:#8A5A2D;
+  --ok:#1E6B3A; --ok-t:#DDEFE2; --warn:#8A4B00; --warn-t:#F7E7C6; --bad:#A3200F; --bad-t:#F6DDD7; --amber:#C58B57;
+  /* concentric radii: inner = outer - padding */
+  --r-out:28px; --pad:16px; --r-in:12px; --r:12px; --r2:28px;
+  /* three elevation levels */
+  --e1:0 1px 0 rgba(23,48,45,.06),0 2px 6px rgba(23,48,45,.06);
+  --e2:0 1px 0 rgba(23,48,45,.06),0 4px 10px rgba(23,48,45,.08),0 14px 28px rgba(23,48,45,.08);
+  --e3:0 2px 4px rgba(23,48,45,.08),0 10px 24px rgba(23,48,45,.12),0 28px 56px rgba(23,48,45,.14);
+}
+@media (prefers-color-scheme:dark){:root{--paper:#E3EEE9;--card:#FFFEFB;--ink:#17302D;--mut:#4A5F5B;--navy:#0B6B63;--navy-d:#08504A;--tint:rgba(11,107,99,.16);--line:rgba(23,48,45,.16);--line2:rgba(23,48,45,.08);--ok:#1E6B3A;--warn:#8A4B00;--bad:#A3200F}}
+@supports (view-transition-name:a){@view-transition{navigation:auto}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+::view-transition-group(cw-logo){animation-duration:.55s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+
+/* scene: drawn reception wall and counter, fixed behind everything except the TV */
+body:not(.tv){background:var(--wall) url(/counter-scene.svg) center/cover fixed no-repeat!important;color:var(--ink)}
+body:not(.tv)::before{display:none!important}
+.hdr{background:rgba(255,254,251,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:0!important;box-shadow:var(--e1)}
+.hdr h1{color:var(--ink)}
+.status{color:var(--ink)!important;background:rgba(255,254,251,.82)!important;margin:10px 16px 0;border-radius:999px;padding:8px 14px!important;display:flex!important;width:fit-content;max-width:calc(100% - 32px)}
+.status .d::after{display:none}
+.logo{background:url(/counter-logo.svg) center/100% 100% no-repeat!important;box-shadow:var(--e1)!important;border-radius:12px!important;view-transition-name:cw-logo}
+.hbtn,.langbtn,.hdr .langbtn{background:#EAF2EF!important;color:var(--ink)!important;border-radius:var(--r-in)!important;min-height:44px}
+
+/* hero and cards: opaque, outer radius 28, padding 16, inner radius 12 */
+.hero{padding:16px!important}
+.hero-in{background:var(--card);border-radius:var(--r-out);padding:var(--pad);box-shadow:var(--e2);position:relative}
+.hero .tag{color:var(--navy)!important;font-weight:700!important}
+.hl{color:var(--ink)!important;font-family:var(--sans)!important;letter-spacing:-.035em!important}
+.hl em{color:var(--navy)!important}
+.hero .orb,.hero-in .orb{display:none!important}
+.hero .hl{padding-right:0!important}
+.hero .bd{background:#F3F8F6!important;border-radius:var(--r-in)!important;box-shadow:none!important;border:1px solid var(--line2)!important}
+.ticks{color:var(--mut)!important}
+.card,.wrap>.card{background:var(--card)!important;border-radius:var(--r-out)!important;padding:var(--pad)!important;box-shadow:var(--e2)!important;border:0!important}
+.card h2{color:var(--ink)}
+input,select{background:#EAF2EF!important;border:1px solid var(--line)!important;border-radius:var(--r-in)!important;min-height:52px;color:var(--ink)!important}
+input:focus,select:focus{box-shadow:0 0 0 3px var(--tint)!important;border-color:var(--navy)!important;background:#fff!important}
+/* single dark CTA, everything else quiet */
+button,.btn{border-radius:var(--r-in)!important;min-height:52px;font-size:17px}
+.btn.cta,.btn-block:not(.b-line):not(.b-wa),#goBtn{background:var(--cta)!important;color:#fff!important;box-shadow:var(--e2)}
+.btn.cta:hover,.btn-block:not(.b-line):hover{background:var(--cta-d)!important}
+.b-line,.btn-ghost,.btn.b-line{background:rgba(255,254,251,.94)!important;color:var(--navy)!important;box-shadow:var(--e1)!important;min-height:48px}
+.btn-muted{background:#EAF2EF!important;color:var(--ink)!important}
+.ctabar{background:none!important}
+.ctabar .cta{box-shadow:var(--e3)!important}
+.banner{border-radius:var(--r-in)!important}
+.footer,.privacy{color:var(--ink)!important;background:rgba(255,254,251,.82);border-radius:var(--r-in);padding:8px 12px;width:fit-content;margin-left:auto!important;margin-right:auto!important}
+
+/* plain numerals on cards instead of flip tiles; stays tabular */
+body:not(.tv) .fl,body:not(.tv) .board .you .fl,body:not(.tv) .board.turn .you .fl,body:not(.tv) .bd .fl{background:transparent!important;color:var(--ink)!important;width:.62em!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+body:not(.tv) .fl::after{display:none!important}
+body:not(.tv) .flap{font-family:var(--mono);font-weight:800}
+body:not(.tv) .fl.nil{color:var(--mut)!important}
+
+/* patient token page: boarding pass */
+.board.hero-orb{position:relative;background:var(--card)!important;border-radius:var(--r-out)!important;box-shadow:none!important;padding:0!important;margin:0!important;overflow:visible;
+  -webkit-mask:radial-gradient(circle 12px at 0 var(--stub),transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% var(--stub),transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 12px at 0 var(--stub),transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% var(--stub),transparent 98%,#000) right/51% 100% no-repeat;--stub:calc(100% - 78px)}
+.cw-pass{margin:18px 0 14px;filter:drop-shadow(0 2px 3px rgba(23,48,45,.14)) drop-shadow(0 14px 22px rgba(23,48,45,.16));animation:slotout .7s cubic-bezier(.32,.72,0,1) both}
+@keyframes slotout{from{transform:translateY(-34px);clip-path:inset(34px 0 0 0 round 28px);opacity:.2}to{transform:none;clip-path:inset(0 0 0 0 round 28px);opacity:1}}
+.board .orbbox{display:block!important;padding:18px 20px 8px!important;text-align:left;height:auto!important;min-height:0!important;aspect-ratio:auto!important;width:100%!important}
+.board .orbbox .you{position:static!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;display:block!important}
+.board .orbbox canvas,.board .orb{display:none!important}
+.board .you{position:static!important;text-align:left}
+.board .you .lab{font:700 13px var(--sans)!important;letter-spacing:.04em!important;text-transform:uppercase;color:var(--mut)!important}
+.board .you .flap{font-size:clamp(84px,28vw,120px)!important;line-height:1!important;color:var(--ink)}
+.board .bsub{padding:0 20px 14px!important;text-align:left!important;color:var(--ink)!important;font-size:19px!important;font-weight:700!important}
+.board .nowchip{display:flex!important;align-items:center;justify-content:space-between;margin:0!important;padding:0 20px!important;height:78px;width:100%!important;box-sizing:border-box;border-top:2px dashed var(--line)!important;background:#F3F8F6!important;border-radius:0 0 var(--r-out) var(--r-out)!important;box-shadow:none!important;gap:10px}
+.board .nowchip .lab{font:700 14px var(--sans)!important;letter-spacing:.03em!important;text-transform:uppercase;color:var(--mut)!important;margin:0!important}
+.board .nowchip .flap{font-size:40px!important}
+.board.turn .nowchip{background:var(--ok-t)!important}
+.board.turn .you .flap,body:not(.tv) .board.turn .you .fl{color:var(--ok)!important}
+.cw-mark{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:12px;view-transition-name:cw-logo;box-shadow:var(--e1)}
+body.cw-patient .hdr .logo{view-transition-name:none}
+.cw-slot{height:12px;margin:8px 8px -6px;border-radius:999px;background:var(--wood-d);box-shadow:inset 0 3px 4px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.4)}
+.etaline{background:var(--card);border-radius:var(--r-in);padding:12px 16px;box-shadow:var(--e1)}
+.resnote{background:var(--card);border-radius:var(--r-in);padding:12px 16px;box-shadow:var(--e1)}
+.pstats .n{color:var(--ink)}
+.steps-l{color:var(--ink)}
+
+/* book page */
+.card.s1 .stepdots i,.stepdots i{background:var(--line)}
+.pick label,.pick.where label{border-radius:var(--r-in)!important}
+.pick .on,.pick label.on{background:var(--tint)!important;box-shadow:inset 0 0 0 2px var(--navy)!important}
+
+/* staff pages: same scene and radii, denser */
+.queue .row,.queue li{border-radius:var(--r-in)!important}
+.tabs button{border-radius:var(--r-in)!important}
+.stat{border-radius:var(--r-in)!important;background:#F3F8F6!important}
+.pill{border-radius:999px!important}
+.notice{border-radius:var(--r-in)!important}
+
+/* TV stays dark, only matched logo and radii */
+body.tv .logo{box-shadow:none!important}
+body.tv .tv-card{border-radius:var(--r-out)!important}
+@media (prefers-reduced-motion:reduce){.cw-pass{animation:none}::view-transition-group(cw-logo){animation:none}}
+body.tv .tv-orb{display:none!important}
+.board .you .lab{text-align:left!important}
+.stafffoot{padding-bottom:96px}
+.stafffoot a{background:rgba(255,254,251,.94)!important;color:var(--navy)!important;padding:10px 14px;border-radius:var(--r-in);box-shadow:var(--e1);font-weight:600}
+.board .you{display:flex!important;flex-direction:column;align-items:flex-start}

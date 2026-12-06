@@ -14,6 +14,7 @@
 
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/apple.css">
+<link rel="stylesheet" href="/counter.css">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip_content">Skip to content</a>
@@ -62,6 +63,7 @@
 <script src="/api.js"></script>
 <script src="/motion.js" defer></script>
 <script src="/orb.js" defer></script>
+<script src="/counter.js" defer></script>
 <script>
 const visitId = location.pathname.split('/p/')[1] || '';
 if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => X.subscribePush(visitId), 1500);

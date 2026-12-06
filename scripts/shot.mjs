@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
-const PORT = 8091;
+const PORT = Number(process.env.SHOTPORT||8091);
 const B = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -41,13 +41,15 @@ for (const body of [
 await api('/api/next', { method: 'POST', body: { doctorId: 'a' }, sess: SESS });
 await api('/api/next', { method: 'POST', body: { doctorId: 'b' }, sess: SESS });
 
+const b2 = await api('/api/book', { method: 'POST', body: { doctorId: 'a', name: 'Anil Rao', mobile: '9812340099' } });
+const VID2 = b2.id;
 const chrome = spawn('/usr/bin/google-chrome-stable', [
   '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
-  '--remote-debugging-port=9333', 'about:blank',
+  '--remote-debugging-port=9334', 'about:blank',
 ], { stdio: 'ignore' });
 await sleep(6000);
 
-const list = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+const list = await (await fetch('http://127.0.0.1:9334/json/list')).json();
 const page = list.find((t) => t.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
@@ -65,6 +67,14 @@ const send = (method, params = {}) => new Promise((resolve) => {
 });
 
 const shots = [
+  { name: 'patient-wait', url: `/p/${VID2}`, w: 390, h: 1100 },
+  { name: 'patient-wait-big', url: `/p/${VID2}`, w: 390, h: 1300, big: true },
+  { name: 'index-big', url: '/', w: 390, h: 1100, big: true },
+  { name: 'patient-big', url: `/p/${VID}`, w: 390, h: 1000, big: true },
+  { name: 'book-big', url: '/book', w: 390, h: 1100, click: '#doctorPick label', big: true },
+  { name: 'patient-small', url: `/p/${VID}`, w: 320, h: 700 },
+  { name: 'patient-hi', url: `/p/${VID}`, w: 390, h: 844, lang: 'hi' },
+  { name: 'athome', url: '/book', w: 390, h: 900, click: '#doctorPick label', js: "document.querySelectorAll('.where label')[1].click()" },
   { name: 'index', url: '/', w: 390, h: 844 },
   { name: 'index-hi', url: '/', w: 390, h: 844, lang: 'hi' },
   { name: 'book', url: '/book', w: 390, h: 844 },
@@ -83,12 +93,14 @@ const shots = [
   { name: 'empty', url: '/desk', w: 390, h: 1100, session: { token: SESS, role: 'reception' }, js: "document.getElementById('qSearch').value='zzz';refresh();document.getElementById('queueList').scrollIntoView({block:'center'})" },
 ];
 
-for (const s of shots) {
+const KEEP=(process.env.KEEP||'').split(',').filter(Boolean);
+for (const s of shots.filter(x=>!KEEP.length||KEEP.includes(x.name))) {
   await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.w < 500 });
-  if (s.session || s.lang) {
+  if (s.session || s.lang || s.big) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
       ${s.session ? `localStorage.setItem('clinic.session', ${JSON.stringify(JSON.stringify(s.session))});` : ''}
       ${s.lang ? `localStorage.setItem('clinic.lang', '${s.lang}');` : ''}
+      ${s.big ? `localStorage.setItem('clinic.big', '1');` : ''}
     ` });
   } else {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'localStorage.clear();' });
@@ -100,7 +112,7 @@ for (const s of shots) {
   if (s.click) { await send('Runtime.evaluate', { expression: `document.querySelector('${s.click}').click()` }); await sleep(1200); }
   if (s.js) { await send('Runtime.evaluate', { expression: s.js }); await sleep(s.wait ? 2000 : 800); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
-  fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
+  fs.writeFileSync(`/downloads/${process.env.PFX||'shot-'}${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
   console.log('shot-' + s.name + '.png');
 }
 
