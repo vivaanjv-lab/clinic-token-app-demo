@@ -114,6 +114,11 @@
     </div>
 
     <div class="card">
+      <h2 data-i18n="seen_today">Seen today</h2>
+      <ul class="queue" id="seenList"></ul>
+    </div>
+
+    <div class="card">
       <h2 data-i18n="hist_h">Last 7 days</h2>
       <div id="histBox" class="hist"></div>
     </div>
@@ -255,22 +260,27 @@ async function refresh() {
   const needle = (document.getElementById('qSearch').value || '').trim().toLowerCase();
   const W = d.waiting.filter((v) => !needle || (v.name + ' ' + v.token + ' ' + (v.mobile || '')).toLowerCase().includes(needle));
   q.innerHTML = W.length ? W.map((v, vi) => row(v, `
-    ${notifyLink(v)}<button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
+    ${notifyLink(v)}<button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button><button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button><button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
     `${v.ahead + ' ' + t('ahead_n') + ' · ~' + (v.ahead > 0 ? v.low + '-' + v.high : 0) + ' ' + t('minutes')}`, vi)).join('')
     : `<li class="empty"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M6 11v7m12-7v7M4 18h16M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
 
   document.getElementById('heldList').innerHTML = d.held.map((v, vi) => row(v, `
     <button class="btn-ghost" onclick="act('/api/release','${v.id}')">${t('release')}</button>
+    <button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`, v.hold_reason || '', vi)).join('') || `<li class="muted">–</li>`;
 
   document.getElementById('missedList').innerHTML = d.missed.map((v, vi) => row(v, `
-    <button class="btn-ghost" onclick="act('/api/reopen','${v.id}')">${t('reopen')}</button>`, '', vi)).join('') || `<li class="muted">–</li>`;
+    <button class="btn-ghost" onclick="act('/api/reopen','${v.id}')">${t('reopen')}</button>
+    <button class="btn-muted" onclick="moveDlg('${v.id}','${d.id}')">${t('move_btn')}</button>`, '', vi)).join('') || `<li class="muted">–</li>`;
+
+  document.getElementById('seenList').innerHTML = d.seen_list.map((v, vi) => row(v, `
+    <button class="btn-muted" onclick="feeDlg('${v.id}',${v.fee ? v.fee.amount : 0},'${v.fee ? v.fee.mode : 'cash'}')">${t('fee_btn')}${v.fee ? ' \u2713' : ''}</button>`, v.fee ? 'Rs ' + v.fee.amount + ' ' + t('fee_' + v.fee.mode) : '', vi)).join('') || `<li class="muted">\u2013</li>`;
 
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
     ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')],
-    ['longest_wait', s.longest_wait_min == null ? '–' : s.longest_wait_min + ' ' + t('minutes')], ['not_here', s.not_here], ['rating_lbl', s.rating ? s.rating.avg + ' \u2605 (' + s.rating.n + ')' : '\u2013'],
+    ['longest_wait', s.longest_wait_min == null ? '–' : s.longest_wait_min + ' ' + t('minutes')], ['not_here', s.not_here], ['fees_today', 'Rs ' + (s.fees || 0) + (s.fees_later ? ' (+' + s.fees_later + ' ' + t('fee_later') + ')' : '')], ['rating_lbl', s.rating ? s.rating.avg + ' \u2605 (' + s.rating.n + ')' : '\u2013'],
   ].map(([k, v]) => `<div class="stat"><div class="n">${API.esc(v)}</div><div class="l">${t(k)}</div></div>`).join('');
 
   const ub = document.getElementById('undoBar');
@@ -294,6 +304,28 @@ function row(v, actions, extra, i = 0) {
     <div class="dt">${API.esc(v.mobile)} · ${v.waited_min} ${t('minutes')} ${extra ? '· ' + API.esc(extra) : ''}</div></div>
     <div class="qact">${actions}</div></li>`;
 }
+
+function formDlg(title, bodyHtml, yes) {
+  return new Promise((resolve) => {
+    const w = document.createElement('div'); w.className = 'scrim';
+    w.innerHTML = `<div class="dlg t-modal" role="dialog" aria-modal="true" aria-labelledby="fdT"><h2 id="fdT" style="font-size:17px;margin-bottom:10px">${API.esc(title)}</h2>${bodyHtml}<div class="btn-row" style="margin-top:14px"><button type="button" data-v="1">${API.esc(yes)}</button><button type="button" class="btn-ghost" data-v="0">${API.esc(t('close'))}</button></div></div>`;
+    w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b || e.target === w) { const ok = !!b && b.dataset.v === '1'; const out = ok ? Object.fromEntries([...w.querySelectorAll('select,input')].map((x) => [x.name, x.value])) : null; w.remove(); resolve(out); } });
+    document.body.appendChild(w); const f = w.querySelector('select,input'); if (f) f.focus();
+  });
+}
+window.moveDlg = async (visitId, fromId) => {
+  const opts = (cfg.doctors || []).filter((x) => x.id !== fromId).map((x) => `<option value="${API.esc(x.id)}">${API.esc(x.name)}</option>`).join('');
+  if (!opts) return;
+  const r = await formDlg(t('move_to'), `<select name="to" aria-label="${API.esc(t('move_to'))}">${opts}</select>`, t('move_btn'));
+  if (!r) return;
+  try { await API.call('/api/move', { method: 'POST', body: { visitId, toDoctorId: r.to } }); refresh(); } catch (e) { alert(API.errText(e)); }
+};
+window.feeDlg = async (visitId, amount, mode) => {
+  const modes = ['cash', 'upi', 'card', 'later'].map((m) => `<option value="${m}"${m === mode ? ' selected' : ''}>${API.esc(t('fee_' + m))}</option>`).join('');
+  const r = await formDlg(t('fee_h'), `<label class="f">${API.esc(t('fee_amount'))}</label><input name="amount" type="number" inputmode="numeric" min="0" max="100000" value="${amount || ''}"><label class="f">${API.esc(t('fee_mode'))}</label><select name="mode">${modes}</select>`, t('save'));
+  if (!r) return;
+  try { await API.call('/api/fee', { method: 'POST', body: { visitId, amount: Number(r.amount), mode: r.mode } }); refresh(); } catch (e) { alert(API.errText(e)); }
+};
 
 window.act = async (path, visitId, reason) => {
   if (path === '/api/cancel' && !(await confirmDialog(t('sure_cancel'), '', t('yes_cancel'), t('keep_token')))) return;

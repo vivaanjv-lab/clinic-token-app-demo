@@ -7,6 +7,7 @@ export const dayOf = (ms) => new Date(ms + IST_MS).toISOString().slice(0, 10);
 export const RULES = {
   bookedWindowMin: 15, // booked patient who arrives later than slot + this joins as walk-in
   bookedPerCycle: 2, // after this many booked, one walk-in goes next
+  maxOnlinePerDay: 60, // online self-bookings per doctor per day; after this patients are asked to see the front desk
   recallAfterDone: 3, // called patient who does not come is recalled after this many patients finish
   undoMs: 5000,
   nextDebounceMs: 1500, // ignore a second Next this soon after calling someone
@@ -90,6 +91,7 @@ export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slot
   const dayNow = dayOf(now);
   const dup = m && Object.values(s.visits).find((v) => v.day === dayNow && v.doctor_id === doctorId && v.mobile === m && v.patient_first_name.toLowerCase() === first.toLowerCase() && ['waiting', 'held', 'called', 'in_consult', 'not_here'].includes(v.status));
   if (dup) return dup; // double-tap or same person booking twice: hand back the existing token
+  if (actor === 'patient' && Object.values(s.visits).filter((v) => v.day === dayNow && v.doctor_id === doctorId && v.source === 'booked').length >= RULES.maxOnlinePerDay) fail('full', 'Online booking for this doctor is full today. Please see the front desk.');
   return mutate(s, now, actor, 'issue', () => {
     const day = dayOf(now);
     const key = `${doctorId}|${day}`;
@@ -234,6 +236,34 @@ export function cancel(s, visitId, now, actor = 'receptionist') {
     v.status = 'cancelled'; log(s, now, v, 'cancel', actor); return v;
   });
 }
+// Reception moves a waiting, held or missed patient to another doctor. They keep their link and priority and get the next token number of the new doctor.
+export function transfer(s, visitId, toDoctorId, now, actor = 'receptionist') {
+  if (typeof toDoctorId !== 'string') fail('no_doctor', 'Unknown or inactive doctor');
+  doctor(s, toDoctorId);
+  return mutate(s, now, actor, 'move', () => {
+    const v = visit(s, visitId);
+    if (!['waiting', 'held', 'not_here'].includes(v.status)) fail('cannot_move', 'Only a waiting, held or missed token can be moved');
+    if (v.doctor_id === toDoctorId) fail('same_doctor', 'Already with this doctor');
+    const key = `${toDoctorId}|${v.day}`;
+    const n = (s.counters[key] || 0) + 1; s.counters[key] = n;
+    v.transferred_from = v.doctor_id; v.doctor_id = toDoctorId; v.token_no = n;
+    if (v.status === 'not_here') { v.status = 'waiting'; v.recalled = true; }
+    log(s, now, v, 'move', actor); return v;
+  });
+}
+
+// Reception records the fee taken for a visit. Record only: no payment is processed here.
+export function setFee(s, visitId, amount, mode, now, actor = 'receptionist') {
+  const a = Math.round(Number(amount));
+  if (!Number.isFinite(a) || a < 0 || a > 100000) fail('bad_fee', 'Enter a valid fee');
+  if (!['cash', 'upi', 'card', 'later'].includes(mode)) fail('bad_mode', 'Pick how it was paid');
+  return mutate(s, now, actor, 'fee', () => {
+    const v = visit(s, visitId);
+    if (v.status === 'cancelled') fail('cannot_fee', 'This token was cancelled');
+    v.fee = { amount: a, mode }; log(s, now, v, 'fee', actor); return v;
+  }, { undoable: false });
+}
+
 export function reopen(s, visitId, now, actor = 'receptionist') {
   return mutate(s, now, actor, 'reopen', () => {
     const v = visit(s, visitId);
@@ -335,6 +365,7 @@ export function summary(s, doctorId, now) {
     longest_wait_min: waits.length ? Math.round(Math.max(...waits)) : null,
     not_here: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').length,
     cancelled: vs.filter((v) => v.status === 'cancelled').length,
+    fees: vs.reduce((a, v) => a + (v.fee && v.fee.mode !== 'later' ? v.fee.amount : 0), 0), fees_later: vs.reduce((a, v) => a + (v.fee && v.fee.mode === 'later' ? v.fee.amount : 0), 0),
     rating: (() => { const r = done.filter((v) => v.stars).map((v) => v.stars); return r.length ? { avg: Math.round((r.reduce((a, b) => a + b, 0) / r.length) * 10) / 10, n: r.length } : null; })(),
   };
 }
@@ -358,6 +389,7 @@ export function history(s, now, days = 7) {
       walk_in: vs.filter((v) => v.source === 'walk_in').length,
       avg_wait: avg(vs.filter((v) => v.called_at).map((v) => (v.called_at - v.created_at) / 60000)),
       avg_consult: avg(done.filter((v) => v.done_at).map((v) => (v.done_at - (v.began_at || v.called_at || v.created_at)) / 60000)),
+      fees: vs.reduce((a, v) => a + (v.fee && v.fee.mode !== 'later' ? v.fee.amount : 0), 0),
       rating: avg(stars), peak_hour: peak ? +peak[0] : null,
     });
   }
@@ -367,10 +399,10 @@ export function history(s, now, days = 7) {
 const csvCell = (x) => { let t = x == null ? '' : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^[0-9]+$/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 export function exportCsv(s, day) {
   const hhmm = (ms) => (ms ? new Date(ms + IST_MS).toISOString().slice(11, 16) : '');
-  const rows = [['day', 'doctor', 'token', 'name', 'mobile', 'source', 'priority', 'status', 'arrived', 'called', 'done']];
+  const rows = [['day', 'doctor', 'token', 'name', 'mobile', 'source', 'priority', 'status', 'arrived', 'called', 'done', 'fee', 'fee_mode']];
   Object.values(s.visits).filter((v) => v.day === day).sort((a, b) => a.doctor_id.localeCompare(b.doctor_id) || a.token_no - b.token_no).forEach((v) => {
     const d = s.doctors.find((x) => x.id === v.doctor_id);
-    rows.push([v.day, d ? d.name : v.doctor_id, v.token_no, v.patient_first_name, v.mobile, v.source, v.priority, v.status, hhmm(v.created_at), hhmm(v.called_at), hhmm(v.done_at)]);
+    rows.push([v.day, d ? d.name : v.doctor_id, v.token_no, v.patient_first_name, v.mobile, v.source, v.priority, v.status, hhmm(v.created_at), hhmm(v.called_at), hhmm(v.done_at), v.fee ? v.fee.amount : '', v.fee ? v.fee.mode : '']);
   });
   return rows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -390,7 +422,7 @@ export function purge(s, now) {
 export function staffView(s, doctorId, now) {
   const day = dayOf(now);
   const mins = (ms) => Math.max(0, Math.round((now - ms) / 60000));
-  const row = (v) => ({ here: !!v.arrived_at, id: v.id, token: v.token_no, name: v.patient_first_name, mobile: v.mobile, source: v.source, priority: v.priority, status: v.status, recalled: v.recalled, hold_reason: v.hold_reason, waited_min: mins(v.created_at), slot_time: v.slot_time });
+  const row = (v) => ({ here: !!v.arrived_at, id: v.id, token: v.token_no, name: v.patient_first_name, mobile: v.mobile, source: v.source, priority: v.priority, status: v.status, recalled: v.recalled, hold_reason: v.hold_reason, waited_min: mins(v.created_at), slot_time: v.slot_time, fee: v.fee || null });
   const d = s.doctors.find((x) => x.id === doctorId);
   const cur = serving(s, doctorId, now);
   const vs = visitsOf(s, doctorId, day);
@@ -401,6 +433,7 @@ export function staffView(s, doctorId, now) {
     suggest: (() => { const h = q[0]; const alt = q.find((v) => v.arrived_at); return h && !h.arrived_at && alt && alt.id !== h.id ? { token: alt.token_no, name: alt.patient_first_name, next: h.token_no } : null; })(),
     serving: cur ? row(cur) : null, serving_status: cur ? cur.status : null,
     waiting: q.map((v, i) => ({ ...row(v), ahead: i, ...(() => { const e = estimateIn(s, v, q, mppNow, now); return { low: e.low, high: e.high }; })() })),
+    seen_list: vs.filter((v) => v.status === 'done').sort((a, b) => (b.done_at || 0) - (a.done_at || 0)).slice(0, 30).map(row),
     held: vs.filter((v) => v.status === 'held').map(row), missed: vs.filter((v) => v.status === 'not_here' || v.status === 'closed').map(row),
     notice: activeNotice(s, doctorId, now), summary: summary(s, doctorId, now),
   };

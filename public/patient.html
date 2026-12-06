@@ -112,7 +112,7 @@ async function refresh() {
   const eta = $('etaLine');
   if (v.status === 'waiting' && v.ahead > 0) {
     const at = new Date(Date.now() + ((v.low + v.high) / 2) * 60000);
-    eta.innerHTML = `<small>${t('eta_lbl')}</small><b>${at.toLocaleTimeString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' })}</b>`;
+    eta.innerHTML = `<small>${t('eta_lbl')}</small><b>${at.toLocaleTimeString(LOCALE(), { hour: 'numeric', minute: '2-digit' })}</b>`;
     eta.classList.remove('hidden');
   } else eta.classList.add('hidden');
   const ab = $('alertBtn');
