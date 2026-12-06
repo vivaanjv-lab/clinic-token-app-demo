@@ -34,7 +34,7 @@ paintTheme().then((c) => { if (c) document.getElementById('clinicTimings').textC
 function tick() {
   const d = new Date();
   document.getElementById('clock').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('dateStr').textContent = d.toLocaleDateString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  document.getElementById('dateStr').textContent = d.toLocaleDateString(LOCALE(), { weekday: 'long', day: 'numeric', month: 'short' });
 }
 tick(); setInterval(tick, 20000);
 

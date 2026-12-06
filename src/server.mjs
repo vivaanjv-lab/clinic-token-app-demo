@@ -171,6 +171,8 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
           const fn = { '/api/hold': (id) => E.hold(state, id, b.reason, now), '/api/release': (id) => E.release(state, id, now), '/api/cancel': (id) => E.cancel(state, id, now), '/api/reopen': (id) => E.reopen(state, id, now) }[p];
           fn(b.visitId); out = {}; break;
         }
+        case '/api/move': need(sess, 'reception'); E.transfer(state, b.visitId, b.toDoctorId, now); out = {}; break;
+        case '/api/fee': need(sess, 'reception'); E.setFee(state, b.visitId, b.amount, b.mode, now); out = {}; break;
         case '/api/pause': need(sess, 'reception'); out = E.setPaused(state, !!b.paused, now); break;
         case '/api/undo': need(sess, 'staff'); out = { undone: E.undo(state, now, actorOf()) }; break;
         default: return json(res, 404, { error: 'not_found' });

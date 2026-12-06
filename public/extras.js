@@ -22,7 +22,7 @@ const X = {
     </style><h1>${esc(o.clinic)}</h1><div class="lab">${esc(t('your_slip_tok'))}</div><div class="no">${esc(o.token)}</div>
     <div class="dr">${esc(o.doctor)}${o.room ? ' \u00b7 ' + esc(t('room')) + ' ' + esc(o.room) : ''}</div><hr>
     ${X.qr(o.url, 3)}<small>${esc(t('scan_track'))}</small><hr><small>${esc(t('slip_foot'))}</small><small>${esc(t('slip_phone'))}</small>
-    <small>${new Date().toLocaleString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small>`);
+    <small>${new Date().toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' })}</small>`);
     d.close();
     setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 250);
   },
@@ -32,8 +32,8 @@ const X = {
     if (!X.voiceOn || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
-      const say = (lang) => { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.9; const v = speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-').toLowerCase().startsWith(lang.toLowerCase())); if (v) u.voice = v; speechSynthesis.speak(u); };
-      say(LANG === 'hi' ? 'hi-IN' : 'en-IN');
+      const say = (lang) => { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.9; const vs = speechSynthesis.getVoices(); const find = (l) => vs.find((x) => x.lang.replace('_', '-').toLowerCase().startsWith(l.toLowerCase())); const v = find(lang) || (lang === 'mr-IN' ? find('hi-IN') : null); if (v) { u.voice = v; u.lang = v.lang; } speechSynthesis.speak(u); };
+      say(LOCALE());
     } catch (e) {}
   },
   // Local alerts on the patient's phone while the page is open: notification, vibration, tab title.
