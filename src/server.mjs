@@ -88,6 +88,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       return json(res, 200, { now, clinic: { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, theme: state.clinic.theme_colour }, version: state.version, doctors: ids.map((id) => E.staffView(state, id, now)), undo: state.undo && now - state.undo.at <= E.RULES.undoMs && (sess.role === 'reception' ? state.undo.actor === 'receptionist' : state.undo.actor === `doctor:${sess.doctorId}`) ? { action: state.undo.action, left_ms: E.RULES.undoMs - (now - state.undo.at) } : null });
     }
 
+    if (m === 'GET' && p === '/api/history') { need(sess, 'reception'); return json(res, 200, { days: E.history(state, now, 7) }); }
     if (m === 'GET' && p === '/api/export.csv') {
       need(sess, 'reception');
       res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="tokens-${E.dayOf(now)}.csv"` });

@@ -110,6 +110,10 @@
     </div>
 
     <div class="card">
+      <h2 data-i18n="hist_h">Last 7 days</h2>
+      <div id="histBox" class="hist"></div>
+    </div>
+    <div class="card">
       <h2 data-i18n="today">Today</h2>
       <div class="stats" id="stats"></div>
       <a class="btn b-line btn-block" href="/api/export.csv" id="csvLink" data-i18n="export_csv">Download today's list (CSV)</a>
@@ -194,7 +198,18 @@ async function paintPause() {
   try { const c = await (await fetch('/api/config')).json(); const b = document.getElementById('pauseBtn'); b.dataset.p = c.paused ? '1' : '0'; b.textContent = t(c.paused ? 'pause_off' : 'pause_on'); } catch (e) {}
 }
 document.getElementById('pauseBtn').onclick = async (e) => { try { await API.call('/api/pause', { method: 'POST', body: { paused: e.currentTarget.dataset.p !== '1' } }); paintPause(); } catch (err) { alert(err.message); } };
+let histAt = 0;
+async function paintHist() {
+  if (Date.now() - histAt < 60000) return; histAt = Date.now();
+  try {
+    const { days } = await API.call('/api/history');
+    const mx = Math.max(1, ...days.map((d) => d.issued));
+    const hh = (h) => h == null ? '\u2013' : (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
+    document.getElementById('histBox').innerHTML = days.filter((d, i) => i === 0 || d.issued).map((d) => `<div class="hrow"><span class="hd">${API.esc(d.day.slice(5))}</span><span class="hbar"><i style="width:${Math.round(d.issued / mx * 100)}%"></i></span><span class="hn">${d.issued} ${t('hist_issued')}</span><span class="hs">${d.avg_wait == null ? '' : d.avg_wait + 'm ' + t('hist_wait') + ' \u00b7 '}${d.no_show ? d.no_show + ' ' + t('not_here') + ' \u00b7 ' : ''}${d.rating ? d.rating + '\u2605 \u00b7 ' : ''}${t('hist_peak')} ${hh(d.peak_hour)}</span></div>`).join('');
+  } catch (e) {}
+}
 async function refresh() {
+  paintHist();
   paintPause();
   try { state = await API.call('/api/state'); }
   catch (e) { if (e.status === 401) { API.setSession(null); location.reload(); } return; }
