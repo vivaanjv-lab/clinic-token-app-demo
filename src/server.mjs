@@ -37,7 +37,7 @@ const CLINIC_INFO = {
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html' };
+const PAGES = { '/': 'index.html', '/desk': 'desk.html', '/doctor': 'doctor.html', '/tv': 'tv.html', '/book': 'book.html', '/admin': 'admin.html' };
 
 export function createApp({ clock = () => Date.now(), dataFile = null, seed = demoState, remote = null } = {}) {
   let state = dataFile && fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : seed();
@@ -59,7 +59,9 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       }
     } catch (e) {} finally { sweeping = false; }
   };
-  const sessions = new Map(); // token -> {role, doctorId}
+  state.sessions = state.sessions || {}; // sha256(token) -> {role, doctorId, at}; lives in the saved state so a redeploy keeps staff signed in
+  const sh = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+  const sessions = { get size() { return Object.keys(state.sessions).length; } };
   const clients = new Set();
   let saveTimer = null; let lastVersion = state.version;
   const save = () => { if (!dataFile) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(state)); fs.renameSync(dataFile + '.tmp', dataFile); if (remote) remote.put(JSON.stringify(state)).catch((e) => console.error('remote save failed', e.message)); }, 200); };
@@ -74,7 +76,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   // The proxy appends the real client IP at the END of the list; the first entries can be forged by the caller, which would defeat the PIN lockout.
   const clientIp = (req) => { const l = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean); return l[l.length - 1] || req.socket.remoteAddress || 'x'; };
   const SESSION_MS = 12 * 3600e3;
-  const authed = (req) => { const k = req.headers['x-session'] || ''; const s = sessions.get(k); if (!s) return null; if (Date.now() - s.at > SESSION_MS) { sessions.delete(k); return null; } return s; };
+  const authed = (req) => { const raw = req.headers['x-session'] || ''; if (!raw) return null; const k = sh(raw); const s = state.sessions[k]; if (!s) return null; if (Date.now() - s.at > SESSION_MS) { delete state.sessions[k]; return null; } return s; };
   const acctFails = new Map(); // role|doctor -> [timestamps]: caps guessing across ALL IPs
   const need = (sess, role, doctorId) => {
     if (!sess) throw new E.EngineError('auth', 'Sign in first');
@@ -85,11 +87,13 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
   async function api(req, res, url) {
     const now = clock();
     const p = url.pathname;
+    const INFO = { ...CLINIC_INFO, ...(state.info || {}), doctors: CLINIC_INFO.doctors };
+    const dinfo = (id) => ({ ...(CLINIC_INFO.doctors[id] || {}), ...((state.info && state.info.doctors && state.info.doctors[id]) || {}) });
     const m = req.method;
     E.tick(state, now);
     const sess = authed(req);
 
-    if (m === 'GET' && p === '/api/config') return json(res, 200, { paused: !!state.paused_bookings, name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: CLINIC_INFO.days, hours: CLINIC_INFO.hours, address: CLINIC_INFO.address, phone: CLINIC_INFO.phone, review_url: process.env.CLINIC_REVIEW_URL || CLINIC_INFO.review_url || '', languages: CLINIC_INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...(CLINIC_INFO.doctors[d.id] || {}) })) });
+    if (m === 'GET' && p === '/api/config') return json(res, 200, { paused: !!state.paused_bookings, name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, timings: state.clinic.timings, language_default: state.clinic.language_default, theme: state.clinic.theme_colour, days: INFO.days, hours: INFO.hours, address: INFO.address, phone: INFO.phone, review_url: process.env.CLINIC_REVIEW_URL || INFO.review_url || '', languages: INFO.languages, doctors: state.doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, room: d.room, ...dinfo(d.id) })) });
 
     if (m === 'POST' && p === '/api/login') {
       const b = await readBody(req);
@@ -105,7 +109,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       else if (b.role === 'doctor') { const d = state.doctors.find((x) => x.id === b.doctorId && x.active); ok = !!d && checkPin(b.pin, d.pin_hash); session = { role: 'doctor', doctorId: b.doctorId }; }
       if (!ok) { af.push(now); acctFails.set(acct, af); a.n++; if (a.n >= 5) { a.until = now + 60000; a.n = 0; } attempts.set(ip, a); return json(res, 401, { error: 'bad_pin', message: 'Wrong PIN' }); }
       attempts.delete(ip);
-      const token = crypto.randomBytes(18).toString('hex'); sessions.set(token, { ...session, at: Date.now() });
+      const token = crypto.randomBytes(18).toString('hex'); for (const [k, v] of Object.entries(state.sessions)) if (Date.now() - v.at > SESSION_MS) delete state.sessions[k]; state.sessions[sh(token)] = { ...session, at: Date.now() }; save();
       return json(res, 200, { session: token, role: session.role, doctorId: session.doctorId || null });
     }
 
@@ -115,6 +119,10 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       return json(res, 200, { now, clinic: { name: state.clinic.name, whatsapp_number: state.clinic.whatsapp_number, theme: state.clinic.theme_colour }, version: state.version, doctors: ids.map((id) => E.staffView(state, id, now)), undo: state.undo && now - state.undo.at <= E.RULES.undoMs && (sess.role === 'reception' ? state.undo.actor === 'receptionist' : state.undo.actor === `doctor:${sess.doctorId}`) ? { action: state.undo.action, left_ms: E.RULES.undoMs - (now - state.undo.at) } : null });
     }
 
+    if (m === 'GET' && p === '/api/admin') {
+      need(sess, 'reception');
+      return json(res, 200, { clinic: { name: state.clinic.name, phone: INFO.phone, address: INFO.address, timings: state.clinic.timings, review_url: INFO.review_url || '', whatsapp_number: state.clinic.whatsapp_number }, doctors: state.doctors.map((d) => ({ id: d.id, name: d.name, room: d.room, active: d.active, ...dinfo(d.id) })) });
+    }
     if (m === 'GET' && p === '/api/push-key') return json(res, 200, { key: state.vapid.pub });
     if (m === 'GET' && p === '/api/history') { need(sess, 'reception'); return json(res, 200, { days: E.history(state, now, 7) }); }
     if (m === 'GET' && p === '/api/export.csv') {
@@ -181,6 +189,31 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
         }
         case '/api/move': need(sess, 'reception'); E.transfer(state, b.visitId, b.toDoctorId, now); out = {}; break;
         case '/api/fee': need(sess, 'reception'); E.setFee(state, b.visitId, b.amount, b.mode, now); out = {}; break;
+        case '/api/admin': {
+          need(sess, 'reception');
+          const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+          const okPin = (v) => /^\d{4,8}$/.test(String(v));
+          const c = b.clinic || {};
+          state.info = state.info || {}; state.info.doctors = state.info.doctors || {};
+          if (c.name !== undefined) { if (!str(c.name, 60)) throw new E.EngineError('bad_admin', 'Clinic name is required'); state.clinic.name = str(c.name, 60); }
+          if (c.timings !== undefined) state.clinic.timings = str(c.timings, 80);
+          if (c.phone !== undefined) state.info.phone = str(c.phone, 30);
+          if (c.address !== undefined) state.info.address = str(c.address, 200);
+          if (c.review_url !== undefined) { const u = str(c.review_url, 300); if (u && !/^https:\/\//.test(u)) throw new E.EngineError('bad_admin', 'Review link must start with https://'); state.info.review_url = u; }
+          if (c.whatsapp_number !== undefined) { const w = str(c.whatsapp_number, 15).replace(/\D/g, ''); if (w && w.length < 10) throw new E.EngineError('bad_admin', 'WhatsApp number needs country code, digits only'); state.clinic.whatsapp_number = w || state.clinic.whatsapp_number; }
+          if (b.reception_pin !== undefined && b.reception_pin !== '') { if (!okPin(b.reception_pin)) throw new E.EngineError('bad_admin', 'PIN must be 4 to 8 digits'); state.clinic.reception_pin_hash = hashPin(b.reception_pin); }
+          for (const x of (b.doctors || [])) {
+            const d = state.doctors.find((q) => q.id === x.id); if (!d) continue;
+            if (x.name !== undefined) { if (!str(x.name, 60)) throw new E.EngineError('bad_admin', 'Doctor name is required'); d.name = str(x.name, 60); }
+            if (x.room !== undefined) d.room = str(x.room, 10);
+            const di = state.info.doctors[d.id] = state.info.doctors[d.id] || {};
+            if (x.qual !== undefined) di.qual = str(x.qual, 60);
+            if (x.speciality !== undefined) di.speciality = str(x.speciality, 60);
+            if (x.name !== undefined) di.initials = d.name.replace(/^Dr\.?\s*/i, '').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+            if (x.pin !== undefined && x.pin !== '') { if (!okPin(x.pin)) throw new E.EngineError('bad_admin', 'PIN must be 4 to 8 digits'); d.pin_hash = hashPin(x.pin); for (const [k, v] of Object.entries(state.sessions)) if (v.role === 'doctor' && v.doctorId === d.id) delete state.sessions[k]; }
+          }
+          state.version++; out = {}; break;
+        }
         case '/api/pause': need(sess, 'reception'); out = E.setPaused(state, !!b.paused, now); break;
         case '/api/undo': need(sess, 'staff'); out = { undone: E.undo(state, now, actorOf()) }; break;
         default: return json(res, 404, { error: 'not_found' });

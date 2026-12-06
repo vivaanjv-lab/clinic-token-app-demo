@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Clinic settings</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/apple.css">
+</head>
+<body>
+<header class="hdr wide"><div class="row"><a class="logo" id="logo" href="/desk" aria-label="Back to reception">SF</a><div class="nm"><h1 id="clinicName">Clinic</h1><div class="sub">Settings</div></div></div></header>
+<div class="wrap wide" id="main">
+  <div class="card hidden" id="needLogin"><h2>Sign in first</h2><p class="muted">Settings are for reception only.</p><a class="btn-block" href="/desk" style="display:block;text-align:center">Go to reception login</a></div>
+  <div id="app" class="hidden">
+    <div class="card">
+      <h2>Clinic</h2>
+      <label class="f" for="cName">Clinic name</label><input id="cName" maxlength="60">
+      <label class="f" for="cPhone">Phone shown to patients</label><input id="cPhone" maxlength="30" inputmode="tel">
+      <label class="f" for="cWa">WhatsApp number (country code, digits only)</label><input id="cWa" maxlength="15" inputmode="numeric">
+      <label class="f" for="cAddr">Address</label><input id="cAddr" maxlength="200">
+      <label class="f" for="cTim">Timings text</label><input id="cTim" maxlength="80">
+      <label class="f" for="cRev">Google review link (https://...)</label><input id="cRev" maxlength="300" inputmode="url">
+      <label class="f" for="rPin">New reception PIN (4 to 8 digits, leave blank to keep)</label><input id="rPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+    </div>
+    <div id="docs"></div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="muted" id="ok" role="status" style="margin:8px 0"></div>
+    <button class="btn-block" id="save">Save settings</button>
+    <p class="muted" style="font-size:13px">Changing a doctor PIN signs that doctor out. Only the PIN is stored, scrambled, never shown again.</p>
+  </div>
+</div>
+<script src="/i18n.js"></script>
+<script src="/extras.js"></script>
+<script src="/api.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let data = null;
+async function load() {
+  const s = API.getSession();
+  if (!s || s.role !== 'reception') { $('needLogin').classList.remove('hidden'); return; }
+  try { data = await API.call('/api/admin'); } catch (e) { if (e.status === 401 || e.status === 403) { $('needLogin').classList.remove('hidden'); return; } $('err').textContent = e.message; return; }
+  $('app').classList.remove('hidden');
+  const c = data.clinic;
+  $('clinicName').textContent = c.name; $('logo').textContent = c.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  $('cName').value = c.name; $('cPhone').value = c.phone || ''; $('cWa').value = c.whatsapp_number || ''; $('cAddr').value = c.address || ''; $('cTim').value = c.timings || ''; $('cRev').value = c.review_url || '';
+  $('docs').innerHTML = data.doctors.map((d, i) => `<div class="card"><h2>Doctor ${i + 1}</h2>
+    <label class="f" for="dn${i}">Name</label><input id="dn${i}" maxlength="60" value="${API.esc(d.name)}">
+    <label class="f" for="dr${i}">Room</label><input id="dr${i}" maxlength="10" value="${API.esc(d.room || '')}">
+    <label class="f" for="dq${i}">Qualification</label><input id="dq${i}" maxlength="60" value="${API.esc(d.qual || '')}">
+    <label class="f" for="ds${i}">Speciality</label><input id="ds${i}" maxlength="60" value="${API.esc(d.speciality || '')}">
+    <label class="f" for="dp${i}">New PIN (4 to 8 digits, leave blank to keep)</label><input id="dp${i}" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></div>`).join('');
+}
+$('save').onclick = async () => {
+  $('err').textContent = ''; $('ok').textContent = '';
+  const body = { clinic: { name: $('cName').value, phone: $('cPhone').value, whatsapp_number: $('cWa').value, address: $('cAddr').value, timings: $('cTim').value, review_url: $('cRev').value }, reception_pin: $('rPin').value,
+    doctors: data.doctors.map((d, i) => ({ id: d.id, name: $('dn' + i).value, room: $('dr' + i).value, qual: $('dq' + i).value, speciality: $('ds' + i).value, pin: $('dp' + i).value })) };
+  API.btnLoading($('save'), true);
+  try { await API.call('/api/admin', { method: 'POST', body }); $('ok').textContent = 'Saved.'; $('rPin').value = ''; await load(); }
+  catch (e) { $('err').textContent = e.message || 'Could not save'; }
+  API.btnLoading($('save'), false);
+};
+load();
+</script>
+</body>
+</html>
