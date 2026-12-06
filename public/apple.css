@@ -325,3 +325,16 @@ p,.privacy,li{text-wrap:pretty}
 /* smooth height changes for any element that toggles height:auto */
 :root{interpolate-size:allow-keywords}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}}
+
+/* Hallmark pass (polish depth, DESIGN.md stays the system): labels in sentence case, explicit transitions, no width animation, eased-out presses. */
+.eyebrow,.board .lab,.doc .now i,.tv-now-label,.hero .tag{text-transform:none!important;letter-spacing:0!important}
+.board .lab{font-size:13px!important}
+.tv-now-label{font-size:18px!important}
+.flnone{font-family:var(--sans)!important}
+.stepdots i{transition:background-color .3s ease}
+.hbar i{transition:none}
+button,.btn{transition:transform .3s cubic-bezier(.22,1,.36,1),background-color .2s,opacity .2s,box-shadow .3s}
+button:disabled,.btn[disabled]{background:rgba(120,120,128,.2)!important;color:var(--mut)!important;box-shadow:none!important;opacity:1;cursor:not-allowed}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+body.tv .fl.nil,body.tv .tv-card .flap.tvbig .fl.nil{color:#A1A1A8!important}
+.tvnone{color:#A1A1A8!important}
