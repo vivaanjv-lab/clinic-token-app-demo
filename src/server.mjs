@@ -20,19 +20,20 @@ const checkPin = (pin, stored) => {
 };
 
 export function demoState() {
-  const s = E.newState({ name: 'Sharma Family Clinic', whatsapp_number: '919876543210', timings: '10 AM-1 PM, 5-8 PM', language_default: 'en', keep_days: 30, reception_pin_hash: hashPin('1234') }, [
-    { id: 'a', name: 'Dr A. Sharma', room: '1', pin_hash: hashPin('1111') },
-    { id: 'b', name: 'Dr R. Iyer', room: '2', pin_hash: hashPin('2222') },
+  const env = process.env;
+  const s = E.newState({ name: env.CLINIC_NAME || 'Sharma Family Clinic', whatsapp_number: env.CLINIC_WHATSAPP || '919876543210', timings: env.CLINIC_TIMINGS || '10 AM-1 PM, 5-8 PM', language_default: env.CLINIC_LANG || 'en', keep_days: 30, reception_pin_hash: hashPin(env.RECEPTION_PIN || '1234') }, [
+    { id: 'a', name: env.DOCTOR_A_NAME || 'Dr A. Sharma', room: env.DOCTOR_A_ROOM || '1', pin_hash: hashPin(env.DOCTOR_A_PIN || '1111') },
+    { id: 'b', name: env.DOCTOR_B_NAME || 'Dr R. Iyer', room: env.DOCTOR_B_ROOM || '2', pin_hash: hashPin(env.DOCTOR_B_PIN || '2222') },
   ]);
   return s;
 }
 
-// Public clinic details shown on the pages (demo clinic, fictional).
+// Public clinic details shown on the pages (demo clinic, fictional). Env vars override for a real clinic.
 const CLINIC_INFO = {
-  days: 'Mon to Sat', hours: [[10, 13], [17, 20]],
-  address: 'Shop 4, Shivtirth Apartments, Karve Road, Kothrud, Pune 411038',
-  phone: '+91 98765 43210', review_url: 'https://www.google.com/search?q=Sharma+Family+Clinic+Kothrud+Pune+reviews', languages: 'English, Hindi, Marathi',
-  doctors: { a: { initials: 'AS', qual: 'MBBS, MD', speciality: 'General Medicine' }, b: { initials: 'RI', qual: 'MBBS, DCH', speciality: 'Paediatrics' } },
+  days: process.env.CLINIC_DAYS || 'Mon to Sat', hours: [[10, 13], [17, 20]],
+  address: process.env.CLINIC_ADDRESS || 'Shop 4, Shivtirth Apartments, Karve Road, Kothrud, Pune 411038',
+  phone: process.env.CLINIC_PHONE || '+91 98765 43210', review_url: 'https://www.google.com/search?q=Sharma+Family+Clinic+Kothrud+Pune+reviews', languages: process.env.CLINIC_LANGUAGES || 'English, Hindi, Marathi',
+  doctors: { a: { initials: process.env.DOCTOR_A_INITIALS || 'AS', qual: process.env.DOCTOR_A_QUAL || 'MBBS, MD', speciality: process.env.DOCTOR_A_SPECIALITY || 'General Medicine' }, b: { initials: process.env.DOCTOR_B_INITIALS || 'RI', qual: process.env.DOCTOR_B_QUAL || 'MBBS, DCH', speciality: process.env.DOCTOR_B_SPECIALITY || 'Paediatrics' } },
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };

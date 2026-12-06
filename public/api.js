@@ -46,7 +46,7 @@ const initials = (n) => String(n).replace(/^Dr\.?\s*/i, '').split(/\s+/).map((w)
 function istHour() { const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000); return d.getHours() + d.getMinutes() / 60; }
 function isOpen(cfg) { const h = istHour(); return (cfg.hours || []).some(([a, b]) => h >= a && h < b); }
 function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : vars[k])); }
-function hhmm(d) { return (d || new Date()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+function hhmm(d) { return (d || new Date()).toLocaleTimeString((typeof LOCALE === 'function' ? LOCALE() : 'en-IN'), { hour: 'numeric', minute: '2-digit' }); }
 
 // Fills the shared header and status line, returns the public config.
 async function paintTheme() {

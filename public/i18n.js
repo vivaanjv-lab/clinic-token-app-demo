@@ -350,3 +350,6 @@ function applyLang(root = document) {
 document.addEventListener('DOMContentLoaded', () => applyLang());
 Object.assign(I18N.en, { review_google: 'Review us on Google' });
 Object.assign(I18N.hi, { review_google: 'Google पर हमें रेटिंग दें' });
+Object.assign(I18N.en, { no_serving: 'No one being seen', ahead_one: 'person ahead of you' });
+Object.assign(I18N.hi, { no_serving: 'अभी कोई तपासणी नहीं चल रही', ahead_one: 'व्यक्ति आपसे आगे' });
+Object.assign(I18N.mr, { no_serving: 'सध्या तपासणी सुरू नाही', ahead_one: 'रुग्ण तुमच्या पुढे' });

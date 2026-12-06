@@ -58,7 +58,7 @@ async function refresh() {
       ${d.notice ? `<div class="tv-notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : ''}
     </div>`;
   }).join('');
-  v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); flapKeep(el, old[d.id]); flap(el, d.serving != null ? d.serving : '--'); });
+  v.doctors.forEach((d) => { const el = document.querySelector(`[data-doc="${d.id}"]`); if (d.serving == null) { el.dataset.v = ''; el.innerHTML = `<span class="flnone tvnone">${API.esc(t('no_serving'))}</span>`; } else { flapKeep(el, old[d.id]); flap(el, d.serving); } });
 }
 document.body.addEventListener('click', () => { chime(); X.voiceOn = true; const h = document.getElementById('soundHint'); if (h) h.remove(); X.speak(' '); }, { once: true });
 if ('speechSynthesis' in window) document.getElementById('grid').insertAdjacentHTML('afterend', `<div class="soundhint" id="soundHint">${t('sound_tv')}</div>`);

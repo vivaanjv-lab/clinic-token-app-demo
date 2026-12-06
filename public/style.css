@@ -274,3 +274,5 @@ body.tv{background:var(--ink-t)}
 .hdr .sub{color:#8DBDBB}
 .b-amber{background:var(--cta);border-color:var(--cta);color:#fff}.b-amber:hover{background:var(--cta-d);border-color:var(--cta-d)}
 .btn-block:not(.b-line){background:var(--navy)}
+.flnone{color:var(--mut,#6b7280);font-size:13px;font-weight:600;white-space:nowrap}
+.tvnone{font-size:20px;opacity:.7}
