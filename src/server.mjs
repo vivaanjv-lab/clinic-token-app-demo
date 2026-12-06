@@ -217,14 +217,6 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
           state.version++; out = {}; break;
         }
         case '/api/pause': need(sess, 'reception'); out = E.setPaused(state, !!b.paused, now); break;
-        case '/api/admin-scrub-mobile': { // TEMP one-off demo cleanup; reverted after use
-          need(sess, 'reception');
-          const target = String(b.mobile || '').replace(/\D/g, '');
-          if (!/^\d{10}$/.test(target)) throw new E.EngineError('bad_admin', '10 digit mobile required');
-          let scrubbed = 0;
-          for (const v of Object.values(state.visits)) { if (v.mobile === target) { v.mobile = ''; scrubbed++; } }
-          state.version++; out = { scrubbed }; break;
-        }
         case '/api/undo': need(sess, 'staff'); out = { undone: E.undo(state, now, actorOf()) }; break;
         default: return json(res, 404, { error: 'not_found' });
       }
