@@ -1,0 +1,116 @@
+/* Hallmark full redesign preview (branch hallmark-redesign). Loaded last. Warm paper, ink, one deep teal, serif display, hairlines instead of shadows. */
+:root{
+  --paper:#F6F1E7; --card:#FFFDF8; --ink:#1B1A17; --mut:#5E5A50; --line:#D9D1BF; --line2:#E7E0CF;
+  --navy:#0B5D57; --navy-d:#08423E; --tint:rgba(11,93,87,.16); --cta:#0B5D57; --cta-d:#08423E; --brick:#0B5D57;
+  --ok:#1F6B3A; --ok-t:#E1EFE3; --warn:#8A4B00; --warn-t:#F7E7C6; --bad:#A3200F; --bad-t:#F6DDD7; --amber:#E9B44C;
+  --r:10px; --r2:14px;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif","Noto Serif Devanagari",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{--paper:#F6F1E7;--card:#FFFDF8;--ink:#1B1A17;--mut:#5E5A50;--line:#D9D1BF;--line2:#E7E0CF;--navy:#0B5D57;--navy-d:#08423E;--tint:rgba(11,93,87,.16);--ok:#1F6B3A;--warn:#8A4B00;--bad:#A3200F}}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:18px;line-height:1.5;letter-spacing:0}
+body::before,canvas.orb,.orb{display:none!important}
+h1,h2,.hl,.card h2,.serve-now,.pstats .n,.etaline b,.mine b{font-family:var(--serif)!important;letter-spacing:-.01em!important}
+/* header: plain, sits on the page */
+.hdr{background:var(--paper)!important;backdrop-filter:none;border-bottom:2px solid var(--ink)}
+.hdr h1{font-size:20px;font-weight:700}
+.logo{background:var(--navy)!important;border-radius:8px!important}
+.hbtn,.langbtn,.hdr .langbtn{background:transparent!important;color:var(--ink)!important;border:1.5px solid var(--ink)!important;border-radius:8px!important;font-weight:600;min-height:44px}
+.status{color:var(--ink)!important;font-weight:600;padding:12px 16px!important;border-bottom:1px solid var(--line)}
+/* home */
+.hero{padding:28px 16px 8px!important}
+.hero .tag{color:var(--navy)!important;font:700 15px var(--sans)!important}
+.hl{font-size:clamp(38px,10vw,50px)!important;line-height:1.05!important;font-weight:700!important;padding-right:0!important}
+.hl em{color:var(--navy)!important;font-style:italic!important;font-weight:600}
+.hero .bd{background:var(--card);border:1.5px solid var(--ink)!important;box-shadow:none;border-radius:var(--r2);padding:16px 18px}
+.bd .n b{font-size:21px;font-family:var(--serif)}
+.bd .n span{font-size:16px}
+.waitchip{background:var(--ok-t)!important;color:var(--ok)!important;border-radius:6px!important;font-size:15px!important;padding:3px 9px}
+.card{background:var(--card);border:1.5px solid var(--line)!important;box-shadow:none!important;border-radius:var(--r2)!important}
+.card h2{font-size:26px!important}
+.ticks{color:var(--ink)!important;font-size:16px}
+.mine{background:var(--navy);border-radius:var(--r2);box-shadow:none}
+.ctabar{background:var(--paper);border-top:2px solid var(--ink);padding-top:12px}
+.ctabar .cta{max-width:none}
+/* controls: flat, large, labelled */
+input,select{background:#fff!important;border:1.5px solid var(--ink)!important;border-radius:var(--r)!important;padding:15px!important;font-size:19px!important;min-height:56px}
+input:focus,select:focus{box-shadow:0 0 0 4px var(--tint)!important;outline:3px solid var(--navy)}
+button,.btn{background:var(--navy);color:#fff;border-radius:var(--r);box-shadow:none!important;font-size:18px;font-weight:700;min-height:56px;letter-spacing:0}
+button:hover,.btn:hover{background:var(--navy-d)}
+button:active,.btn:active{transform:translateY(1px)}
+.cta{font-size:20px!important;min-height:62px;border-radius:var(--r)!important}
+.b-line,.btn-muted,.btn-ghost,#newTokBtn{background:transparent!important;color:var(--ink)!important;border:1.5px solid var(--ink)!important}
+.b-amber,.b-brick{background:var(--amber)!important;color:#1b1a17!important}
+.b-wa,.notify{background:var(--ok-t)!important;color:var(--ok)!important}
+.btn-danger,.b-red{background:var(--bad-t)!important;color:var(--bad)!important}
+label,.f{font-size:16px;font-weight:600;color:var(--ink)}
+.hint,.privacy,.footer,.eyebrow{color:var(--mut)!important;font-size:15px}
+/* book */
+#formCard{border:1.5px solid var(--ink)!important}
+.pick label{background:#fff!important;border:1.5px solid var(--ink)!important;border-radius:var(--r)!important;padding:16px!important}
+.pick label.on{background:var(--tint)!important}
+.ava{background:var(--navy)!important;border-radius:8px!important;font-family:var(--serif)}
+.chosen{background:#fff!important;border:1.5px solid var(--line)!important}
+.stepdots i.on{background:var(--navy)}
+/* numerals: plain ink figures, no flip tiles */
+.fl,.bd .fl,.board .you .fl,.tvbig .fl,.board.turn .you .fl{background:transparent!important;color:var(--ink)!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important;font-family:var(--serif)!important;font-weight:700}
+.fl::after{display:none!important}
+.board .you .fl{color:var(--navy)!important}
+.board.turn .you .fl{color:var(--ok)!important}
+.flap{font-family:var(--serif)!important}
+/* patient token page: the ticket */
+.orbbox{width:100%;aspect-ratio:auto;border:2px solid var(--ink);border-radius:var(--r2);background:var(--card);padding:22px 0 14px}
+.orbbox .you{position:static;display:block;text-align:center}
+.orbbox .flap{font-size:clamp(96px,32vw,150px);line-height:1}
+.board .lab{color:var(--ink)!important;font-size:15px!important;text-transform:none!important;letter-spacing:0!important;font-weight:700}
+.nowchip{background:var(--card);border:1.5px solid var(--line);border-radius:8px}
+.nowchip .fl{color:var(--ink)!important}
+#banner{border-radius:var(--r2)!important;font-family:var(--serif);font-size:24px!important;border:2px solid var(--ink)}
+.etaline b{font-size:40px}
+.pstats .n{font-size:36px!important}
+/* reception and doctor */
+.tabs button{background:transparent!important;color:var(--ink)!important;border:1.5px solid var(--ink)!important;border-radius:8px!important}
+.tabs button.on{background:var(--ink)!important;color:#fff!important}
+#nextBtn{background:var(--navy)!important;color:#fff!important;font-size:24px;min-height:76px;border:0!important}
+.serve-now{font-size:96px;color:var(--navy)}
+.ring .pg{stroke:var(--navy)}
+.queue li,.q li{border-top:1px solid var(--line)!important}
+.tok{background:var(--ink)!important;color:#fff!important;border-radius:8px!important;font-family:var(--serif)!important;font-size:22px}
+.tok.held{background:var(--warn-t)!important;color:var(--warn)!important}
+.undo-bar{background:var(--ink)!important;border-radius:var(--r)!important}
+.dlg{border-radius:var(--r2)!important;box-shadow:0 0 0 2px var(--ink)}
+/* TV: bright paper, huge ink numerals, nothing small */
+body.tv{background:var(--paper)!important;color:var(--ink)}
+.tv-bar{background:var(--paper)!important;border-bottom:4px solid var(--ink)!important;backdrop-filter:none}
+.tv-bar h1{font-size:40px;font-family:var(--serif)}
+.tv-bar .sub{color:var(--mut)!important;font-size:22px}
+.tv-clock b{font:700 52px var(--serif)}
+.tv-clock span{color:var(--mut)!important;font-size:22px}
+.tv-grid{background:var(--ink)!important;gap:4px!important;padding:0!important}
+.tv-card{background:var(--paper)!important;border:0!important;border-radius:0!important;backdrop-filter:none;padding:28px 44px}
+.tv-card h2{font-family:var(--serif);font-size:44px}
+.room{background:var(--ink)!important;color:#fff!important;font-size:28px!important;border-radius:8px!important;padding:6px 16px!important}
+.tv-now-label{font-size:26px!important;color:var(--mut)!important;font-weight:700}
+.tv-card .flap.tvbig{font-size:clamp(150px,24vw,300px);line-height:.95}
+.tv-card .flap.tvbig .fl{color:var(--navy)!important;width:auto}
+.say{font-size:30px;color:var(--ink)}
+.nx{background:transparent!important;color:var(--ink)!important;border:3px solid var(--ink)!important;border-radius:10px!important;font:700 44px var(--serif)!important;padding:4px 18px}
+.tvnone{color:var(--mut)!important;font-size:40px}
+.tv-foot{border-top:4px solid var(--ink)!important;color:var(--ink)!important;font-size:24px}
+.tv-notice{font-size:26px}
+.tv-card .flap.tvbig .fl,.tv-card .flap.tvbig .fl:after{background:transparent!important;color:var(--navy)!important;box-shadow:none!important}
+.tv-card .flap.tvbig{font-size:min(23vw,30vh)!important;margin-top:0!important}
+.tv-clock{margin-left:auto!important;flex:none}
+.tv-bar .logo{box-shadow:none!important}
+.tv-card{padding:20px 40px!important}.tv-bar{padding:14px 36px!important}
+.tv-bar h1{font-size:36px}.tv-clock b{font-size:44px}
+.tv-now-label{margin-top:8px!important}.tv-foot{padding:8px 36px;font-size:20px}
+.say{font-size:26px}
+.nx{font-size:38px!important}
+html body.tv .fl,html body.tv .tv-card .flap.tvbig .fl,html body .fl,html body .bd .fl,html body .board .you .fl,html body .nowchip .fl{background:transparent!important;box-shadow:none!important;border-radius:0!important}
+html body.tv .fl,html body.tv .tv-card .flap.tvbig .fl{color:var(--navy)!important}
+html body.tv .fl.nil,html body.tv .tv-card .flap.tvbig .fl.nil{color:var(--mut)!important}
+html body .bd .fl{color:var(--ink)!important}
+html body .fl{width:.62em!important}
+html body .board .you .fl{color:var(--navy)!important}
+html body .board.turn .you .fl{color:var(--ok)!important}
