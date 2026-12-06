@@ -14,10 +14,11 @@
 <link rel="stylesheet" href="/apple.css">
 </head>
 <body>
+<a class="skip" href="#main" data-i18n="skip_content">Skip to content</a>
 <header class="hdr wide">
   <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button><button class="hbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button></div></div>
 </header>
-<div class="wrap wide">
+<div class="wrap wide" id="main">
 
   <div class="card" id="loginCard">
     <h2 data-i18n="reception">Reception</h2>
@@ -54,7 +55,7 @@
       <div class="muted" id="hereCount" style="text-align:right;font-size:13px"></div>
       <input class="search" id="qSearch" type="search" data-i18n-ph="search_ph" placeholder="Search name, token or mobile" autocomplete="off">
       <input id="holdReason" maxlength="80" data-i18n-ph="hold_reason_ph" placeholder="Reason for hold (shown to the patient)" style="margin-bottom:8px">
-      <ul class="queue" id="queueList"></ul>
+      <ul class="queue" id="queueList"><li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li><li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li><li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li></ul>
     </div>
 
     </div>
@@ -145,11 +146,12 @@ let cfg = null, state = null, curDoctor = null, undoTimer = null;
 
 document.getElementById('loginBtn').onclick = async () => {
   const err = document.getElementById('loginErr'); err.textContent = '';
+  const btn = document.getElementById('loginBtn'); API.btnLoading(btn, true);
   try {
     const r = await API.call('/api/login', { method: 'POST', auth: false, body: { role: 'reception', pin: document.getElementById('pin').value } });
     API.setSession({ token: r.session, role: 'reception' });
     showApp();
-  } catch (e) { err.textContent = e.message || t('wrong_pin'); }
+  } catch (e) { err.textContent = API.errText(e); } finally { API.btnLoading(btn, false); }
 };
 
 enterSubmits('pin', 'loginBtn');
@@ -197,7 +199,7 @@ document.getElementById('qSearch').addEventListener('input', () => refresh());
 async function paintPause() {
   try { const c = await (await fetch('/api/config')).json(); const b = document.getElementById('pauseBtn'); b.dataset.p = c.paused ? '1' : '0'; b.textContent = t(c.paused ? 'pause_off' : 'pause_on'); } catch (e) {}
 }
-document.getElementById('pauseBtn').onclick = async (e) => { try { await API.call('/api/pause', { method: 'POST', body: { paused: e.currentTarget.dataset.p !== '1' } }); paintPause(); } catch (err) { alert(err.message); } };
+document.getElementById('pauseBtn').onclick = async (e) => { try { await API.call('/api/pause', { method: 'POST', body: { paused: e.currentTarget.dataset.p !== '1' } }); paintPause(); } catch (err) { alert(API.errText(err)); } };
 let histAt = 0;
 async function paintHist() {
   if (Date.now() - histAt < 60000) return; histAt = Date.now();
@@ -238,7 +240,7 @@ async function refresh() {
     ${notifyLink(v)}<button class="btn-muted" onclick="act('/api/hold','${v.id}',document.getElementById('holdReason').value)">${t('hold')}</button>
     <button class="btn-danger" onclick="act('/api/cancel','${v.id}')">${t('cancel')}</button>`,
     `${v.ahead + ' ' + t('ahead_n') + ' · ~' + (v.ahead > 0 ? v.low + '-' + v.high : 0) + ' ' + t('minutes')}`, vi)).join('')
-    : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
+    : `<li class="empty"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M6 11v7m12-7v7M4 18h16M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
 
   document.getElementById('heldList').innerHTML = d.held.map((v, vi) => row(v, `
     <button class="btn-ghost" onclick="act('/api/release','${v.id}')">${t('release')}</button>
@@ -289,7 +291,7 @@ async function post(path, extra = {}) {
   try { await API.call(path, { method: 'POST', body: { doctorId: curDoctor, ...extra } }); refresh(); }
   catch (e) { alert(e.message); }
 }
-document.getElementById('undoBtn').onclick = async () => { try { await API.call('/api/undo', { method: 'POST', body: {} }); refresh(); } catch (e) { alert(e.message); } };
+document.getElementById('undoBtn').onclick = async () => { try { await API.call('/api/undo', { method: 'POST', body: {} }); refresh(); } catch (e) { alert(API.errText(e)); } };
 </script>
 </body>
 </html>

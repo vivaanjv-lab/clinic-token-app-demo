@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/apple.css">
 </head>
 <body>
+<a class="skip" href="#main" data-i18n="skip_content">Skip to content</a>
 <header class="hdr">
   <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
@@ -24,10 +25,10 @@
   <div class="tag" data-i18n="live_tag">Live queue</div>
   <h2 class="hl"><span data-i18n="hero_a">Your turn,</span><br><em data-i18n="hero_b">live on your phone.</em></h2>
   <div id="mine"></div>
-  <div id="docs"></div>
+  <div id="docs"><div class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></div><div class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></div></div>
   <ul class="ticks hidden"><li data-i18n="trust1">No app to download</li><li data-i18n="t_lang">Hindi + English</li><li data-i18n="t_wa">WhatsApp link</li></ul>
 </div></section>
-<div class="wrap">
+<div class="wrap" id="main">
   <div class="card">
     <h2 data-i18n="about_h">Clinic</h2>
     <div class="kv" id="info"></div>

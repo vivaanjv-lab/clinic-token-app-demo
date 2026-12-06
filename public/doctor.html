@@ -14,10 +14,11 @@
 <link rel="stylesheet" href="/apple.css">
 </head>
 <body>
+<a class="skip" href="#main" data-i18n="skip_content">Skip to content</a>
 <header class="hdr wide">
   <div class="row"><span class="logo" id="logo">SF</span><div class="nm"><h1 id="clinicName">Clinic</h1><div class="sub" id="clinicTimings"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button><button class="hbtn hidden" id="logoutBtn" data-i18n="logout">Log out</button></div></div>
 </header>
-<div class="wrap">
+<div class="wrap" id="main">
 
   <div class="card" id="loginCard">
     <h2 data-i18n="doctor">Doctor</h2>
@@ -58,7 +59,7 @@
     <div class="card">
       <h2 data-i18n="waiting_q">Waiting queue</h2>
       <div id="nextCard"></div>
-      <ul class="queue" id="queueList"></ul>
+      <ul class="queue" id="queueList"><li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li><li class="skrow" aria-hidden="true"><span class="sk" style="width:34px;height:30px"></span><span class="sk" style="flex:1;height:16px"></span><span class="sk" style="width:64px;height:16px"></span></li></ul>
     </div>
     <div class="card">
       <h2 data-i18n="today">Today</h2>
@@ -90,11 +91,12 @@ let cfg = null, undoTimer = null;
 
 document.getElementById('loginBtn').onclick = async () => {
   const err = document.getElementById('loginErr'); err.textContent = '';
+  const btn = document.getElementById('loginBtn'); API.btnLoading(btn, true);
   try {
     const r = await API.call('/api/login', { method: 'POST', auth: false, body: { role: 'doctor', doctorId: document.getElementById('doctorSel').value, pin: document.getElementById('pin').value } });
     API.setSession({ token: r.session, role: 'doctor', doctorId: r.doctorId });
     showApp();
-  } catch (e) { err.textContent = e.message || t('wrong_pin'); }
+  } catch (e) { err.textContent = API.errText(e); } finally { API.btnLoading(btn, false); }
 };
 enterSubmits('pin', 'loginBtn');
 document.getElementById('logoutBtn').onclick = () => { API.setSession(null); location.reload(); };
@@ -122,7 +124,7 @@ async function refresh() {
     <li style="--i:${vi}"><div class="tok">${v.token}</div>
     <div class="qmeta"><div class="nm"><span>${API.esc(v.name)}</span>${v.priority !== 'none' ? `<span class="pill prio">${t('prio_' + v.priority)}</span>` : ''}${v.here ? `<span class="pill here">${t('here_pill')}</span>` : ''}${vi === 0 ? `<span class="pill upnext">${t('up_next')}</span>` : ''}</div>
     <div class="dt">${v.waited_min} ${t('minutes')} · ${v.ahead === 0 ? t('next_up') : '~' + v.low + '-' + v.high + ' ' + t('minutes')}</div></div></li>`).join('')
-    : `<li class="empty"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
+    : `<li class="empty"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M6 11v7m12-7v7M4 18h16M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/></svg><b>${t('no_one_waiting')}</b><span>${t('empty_q_hint')}</span></li>`;
   const s = d.summary;
   document.getElementById('stats').innerHTML = [
     ['seen', s.seen], ['waiting', s.waiting], ['avg_time', s.avg_minutes == null ? '–' : s.avg_minutes + ' ' + t('minutes')], ['not_here', s.not_here], ['rating_lbl', s.rating ? s.rating.avg + ' \u2605 (' + s.rating.n + ')' : '\u2013'],

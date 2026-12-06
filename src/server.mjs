@@ -188,7 +188,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       let file = PAGES[url.pathname] || (/^\/p\/[A-Za-z0-9]{6,40}$/.test(url.pathname) ? 'patient.html' : url.pathname.slice(1));
       const full = path.normalize(path.join(PUBLIC, file));
-      if (!full.startsWith(PUBLIC) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+      if (!full.startsWith(PUBLIC) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }); return fs.createReadStream(path.join(PUBLIC, '404.html')).pipe(res); }
       res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-cache' });
       fs.createReadStream(full).pipe(res);
     } catch (e) {
