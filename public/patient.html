@@ -36,6 +36,7 @@
   </div>
   <div id="banner" class="banner" style="margin-bottom:12px"></div>
   <div id="etaLine" class="etaline hidden"></div>
+  <p id="resNote" class="resnote hidden"></p>
   <button type="button" class="b-line alertbtn hidden" id="alertBtn" data-i18n="notify_me">Alert me when my turn is near</button>
   <div class="center" id="reachRow" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px"><a class="btn b-line" id="shareWa" target="_blank" rel="noopener" data-i18n="share_wa" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Share live link on WhatsApp</a><a class="btn b-line hidden" id="callClinic" data-i18n="call_clinic" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Call the clinic</a></div>
   <div class="card">
@@ -115,6 +116,10 @@ async function refresh() {
   $('rateThanks').classList.toggle('hidden', !v.stars);
   $('cancelCard').classList.toggle('hidden', v.status !== 'waiting');
   $('updated').textContent = fill(t('last_upd'), { time: hhmm() });
+  const rn = $('resNote');
+  if (v.status === 'waiting' && v.reserved) { rn.textContent = fill(t('res_you'), { time: new Date(v.slot_time).toLocaleTimeString(LOCALE(), { hour: 'numeric', minute: '2-digit' }) }); rn.classList.remove('hidden'); }
+  else if (v.status === 'waiting' && v.reserved_ahead) { rn.textContent = fill(t(v.reserved_ahead === 1 ? 'res_ahead_one' : 'res_ahead'), { n: v.reserved_ahead, time: new Date(v.reserved_slot).toLocaleTimeString(LOCALE(), { hour: 'numeric', minute: '2-digit' }) }); rn.classList.remove('hidden'); }
+  else rn.classList.add('hidden');
   const eta = $('etaLine');
   if (v.status === 'waiting' && v.ahead > 0) {
     const at = new Date(Date.now() + ((v.low + v.high) / 2) * 60000);

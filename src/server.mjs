@@ -139,7 +139,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       if (!v) return json(res, 404, { error: 'no_visit', message: 'Token not found' });
       if (m === 'GET' && !mm[2]) {
         // many phones refetch on every queue change: compute each view once per version
-        const key = `${state.version}|${E.dayOf(now)}`;
+        const key = `${state.version}|${E.dayOf(now)}|${Math.floor(now / 60000)}`;
         if (viewCache.key !== key) { viewCache.key = key; viewCache.map.clear(); }
         let t = viewCache.map.get(v.id); if (!t) { t = JSON.stringify(E.patientView(state, v.id, now)); viewCache.map.set(v.id, t); }
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(t);
@@ -157,10 +157,11 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
       const recent = a.filter((t) => now - t < 3600e3);
       if (recent.length >= 60) /* a clinic's waiting-room wifi is one IP */ return json(res, 429, { error: 'too_many', message: 'Too many bookings from this network. Try later or call the clinic.' });
       const b = await readBody(req);
-      const out = E.issueToken(state, { doctorId: b.doctorId, name: b.name, mobile: b.mobile, source: 'booked', slotTime: now, priority: b.priority || 'none', actor: 'patient' }, now);
+      const slotTime = E.resolveSlot(b.where, b.slot, now);
+      const out = E.issueToken(state, { doctorId: b.doctorId, name: b.name, mobile: b.mobile, source: 'booked', slotTime, home: b.where === 'home', priority: b.priority || 'none', actor: 'patient' }, now);
       recent.push(now); bookAttempts.set(ip, recent);
       afterWrite();
-      return json(res, 200, { ok: true, id: out.id, token: out.token_no, doctorId: out.doctor_id });
+      return json(res, 200, { ok: true, id: out.id, token: out.token_no, doctorId: out.doctor_id, slot_time: slotTime > now ? slotTime : null });
     }
 
     if (m === 'GET' && p === '/api/events') {
@@ -187,6 +188,7 @@ export function createApp({ clock = () => Date.now(), dataFile = null, seed = de
           const fn = { '/api/hold': (id) => E.hold(state, id, b.reason, now), '/api/release': (id) => E.release(state, id, now), '/api/cancel': (id) => E.cancel(state, id, now), '/api/reopen': (id) => E.reopen(state, id, now) }[p];
           fn(b.visitId); out = {}; break;
         }
+        case '/api/arrive': need(sess, 'reception'); E.arrive(state, b.visitId, now); out = {}; break;
         case '/api/move': need(sess, 'reception'); E.transfer(state, b.visitId, b.toDoctorId, now); out = {}; break;
         case '/api/fee': need(sess, 'reception'); E.setFee(state, b.visitId, b.amount, b.mode, now); out = {}; break;
         case '/api/admin': {

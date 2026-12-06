@@ -338,3 +338,10 @@ button:disabled,.btn[disabled]{background:rgba(120,120,128,.2)!important;color:v
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 body.tv .fl.nil,body.tv .tv-card .flap.tvbig .fl.nil{color:#A1A1A8!important}
 .tvnone{color:#A1A1A8!important}
+
+.pick.where{grid-template-columns:1fr 1fr}
+.pick.where label{flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;justify-content:center}
+.pick.where label::after{content:none}
+.pick.where small{color:var(--mut);font-size:14px;font-weight:400}
+#slot{width:100%;font-size:18px;min-height:52px;border-radius:var(--r);border:0;background:rgba(120,120,128,.1);padding:0 14px}
+.resnote{margin:10px 0 0;padding:12px 14px;border-radius:var(--r);background:var(--tint);font-size:15px;line-height:1.4}
