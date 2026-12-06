@@ -305,3 +305,23 @@ body:has(.ctabar) .stafffoot a{color:var(--mut)}
 .mine{position:relative;box-shadow:var(--elev2);overflow:hidden;-webkit-mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
 .mine::after{content:"";position:absolute;top:14px;bottom:14px;right:36%;border-left:1.5px dashed rgba(255,255,255,.35);pointer-events:none}
 .mine .mt{padding-left:14px}
+
+/* ===== animation rules (from a 10-hacks reel) + UX details (from a 20-tips reel) ===== */
+@keyframes pgin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}   /* entrances start at .97, never 0 */
+@keyframes sheet{from{opacity:0;transform:scale(.97) translateY(12px)}to{opacity:1;transform:none}}
+button:active,.btn:active{transform:scale(.97);transition:transform 150ms ease-out}   /* press feedback */
+.shake{animation:shake .36s ease-out}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}75%{transform:translateX(6px)}90%{transform:translateX(-3px)}}
+input[aria-invalid=true]{box-shadow:0 0 0 2px var(--bad)!important}
+.pinrow input{box-shadow:none}
+/* typography details: balanced headlines, no orphans, tabular numbers on counters */
+h1,h2,.hl{text-wrap:balance}
+p,.privacy,li{text-wrap:pretty}
+.waitchip,.nowchip,.mine b,.stat .n{font-variant-numeric:tabular-nums}
+/* hit slop: small links and chips get a 44px tap area without looking bigger */
+.stafffoot a,.langbtn,.hbtn,.btn-ghost{position:relative}
+.stafffoot a::after,.langbtn::after,.hbtn::after,.btn-ghost::after{content:"";position:absolute;inset:-8px}
+.stafffoot a{display:inline-block;padding:10px 6px}
+/* smooth height changes for any element that toggles height:auto */
+:root{interpolate-size:allow-keywords}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
