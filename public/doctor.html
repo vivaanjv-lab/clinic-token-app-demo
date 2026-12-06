@@ -26,7 +26,7 @@
     <label class="f" data-i18n="choose_doctor">Choose doctor</label>
     <select id="doctorSel"></select>
     <label class="f" data-i18n="pin">PIN</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <div class="pinrow"><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="btn-ghost" id="pinShow" data-i18n="show_pin" aria-pressed="false">Show</button></div>
     <div class="err" id="loginErr"></div>
     <button class="btn-block" id="loginBtn" data-i18n="sign_in">Sign in</button>
   </div>
@@ -100,6 +100,11 @@ document.getElementById('loginBtn').onclick = async () => {
   } catch (e) { err.textContent = API.errText(e); } finally { API.btnLoading(btn, false); }
 };
 enterSubmits('pin', 'loginBtn');
+document.getElementById('pinShow').onclick = () => {
+  const p = document.getElementById('pin'); const b = document.getElementById('pinShow');
+  const show = p.type === 'password'; p.type = show ? 'text' : 'password';
+  b.textContent = t(show ? 'hide_pin' : 'show_pin'); b.setAttribute('aria-pressed', String(show));
+};
 document.getElementById('logoutBtn').onclick = () => { API.setSession(null); location.reload(); };
 
 function showApp() {
