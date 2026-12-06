@@ -42,10 +42,10 @@
     <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
   </div>
-  <div class="card">
+  <div class="card" id="statsCard">
     <div class="pstats">
       <div><div class="n skel" id="nowServing">&ndash;</div><div class="l" data-i18n="now_serving">Now serving</div></div>
-      <div><div class="n skel" id="ahead">&ndash;</div><div class="l" id="aheadLbl" data-i18n="ahead_you">people ahead of you</div></div>
+      <div><div class="n skel" id="ahead">&ndash;</div><div class="l" id="aheadLbl">people ahead of you</div></div>
       <div><div class="n skel" id="wait">&ndash;</div><div class="l" data-i18n="wait_est">Estimated wait</div></div>
     </div>
   </div>
@@ -96,8 +96,10 @@ async function refresh() {
   $('ticket').classList.toggle('turn', st === 'your_turn');
   if (window.setOrb) setOrb(st === 'your_turn' ? 'now' : (v.status === 'waiting' && v.ahead <= 2) ? 'soon' : (v.status === 'done' || v.status === 'cancelled') ? 'idle' : 'wait');
   try { localStorage.setItem('clinic.mytoken', JSON.stringify({ id: visitId, token: v.token, doctor: v.doctor, status: v.status })); if (v.status === 'done' || v.status === 'cancelled') localStorage.removeItem('clinic.mytoken'); } catch (e) {}
+  $('statsCard').classList.toggle('hidden', v.status !== 'waiting');
   setStat('nowServing', v.now_serving || '\u2013');
   setStat('ahead', v.status === 'waiting' ? v.ahead : '\u2013');
+  $('aheadLbl').textContent = t(v.ahead === 1 ? 'ahead_one' : 'ahead_you');
   setStat('wait', v.status !== 'waiting' ? '\u2013' : (v.ahead === 0 ? `~0 ${t('minutes')}` : `${v.low}\u2013${v.high} ${t('minutes')}`));
   const n = $('noticeBox');
   if (v.notice) { n.classList.remove('hidden'); n.textContent = (v.notice.text || '') + (v.notice.minutes_late ? ` (+${v.notice.minutes_late} ${t('minutes')})` : ''); }

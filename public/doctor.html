@@ -122,7 +122,7 @@ async function refresh() {
   const d = state.doctors[0];
   if (!d) return;
   document.getElementById('servingTok').textContent = d.serving ? d.serving.token : '–';
-  document.getElementById('servingName').textContent = d.serving ? d.serving.name : '';
+  document.getElementById('servingName').textContent = d.serving ? d.serving.name : t('no_serving');
   document.getElementById('noticeBox').innerHTML = d.notice ? `<div class="notice">${API.esc(d.notice.text || '')} (+${d.notice.minutes_late} ${t('minutes')})</div>` : '';
   const nx = d.waiting[0];
   const sg = d.suggest ? `<div class="banner" style="margin-top:6px">#${d.suggest.next} ${t('suggest_txt').replace('#{tok}', d.suggest.token).replace('{name}', API.esc(d.suggest.name))}</div>` : '';

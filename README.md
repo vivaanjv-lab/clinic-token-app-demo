@@ -10,6 +10,19 @@ the waiting-room TV shows the current token per doctor.
 
 Demo logins: reception PIN 1234, Dr A. Sharma PIN 1111, Dr R. Iyer PIN 2222.
 
+## Configure for a real clinic (no code change)
+
+Set these env vars before the FIRST boot of a fresh install (they only apply
+when there is no saved state yet):
+
+- CLINIC_NAME, CLINIC_WHATSAPP, CLINIC_TIMINGS, CLINIC_LANG (en/hi/mr)
+- RECEPTION_PIN, DOCTOR_A_PIN, DOCTOR_B_PIN
+- DOCTOR_A_NAME, DOCTOR_A_ROOM, DOCTOR_B_NAME, DOCTOR_B_ROOM
+- CLINIC_DAYS, CLINIC_ADDRESS, CLINIC_PHONE, CLINIC_LANGUAGES, CLINIC_REVIEW_URL
+- DOCTOR_A_INITIALS, DOCTOR_A_QUAL, DOCTOR_A_SPECIALITY (same for B)
+
+Always change the default PINs for a real clinic.
+
 Pages: `/` home, `/book` patient self-booking, `/p/<id>` patient token view,
 `/desk` reception, `/doctor` doctor screen, `/tv` waiting-room display.
 

@@ -247,7 +247,7 @@ async function refresh() {
   curDoctor = d.id;
 
   document.getElementById('servingTok').textContent = d.serving ? d.serving.token : '–';
-  document.getElementById('servingName').textContent = d.serving ? d.serving.name + (d.serving_status === 'called' ? ' (' + t('called_st') + ')' : '') : '';
+  document.getElementById('servingName').textContent = d.serving ? d.serving.name + (d.serving_status === 'called' ? ' (' + t('called_st') + ')' : '') : t('no_serving');
 
   { const sm = d.summary, tot = sm.seen + sm.waiting + (d.serving ? 1 : 0);
     document.getElementById('ringPg').setAttribute('stroke-dashoffset', String(276.5 * (1 - (tot ? sm.seen / tot : 0))));
