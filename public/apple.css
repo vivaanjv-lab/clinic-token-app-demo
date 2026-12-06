@@ -252,9 +252,10 @@ input.ferr{box-shadow:0 0 0 3px var(--bad-t)!important}
 .wrap.wide{max-width:912px}
 .fl{background:var(--card)!important;color:var(--ink)!important;box-shadow:0 0 0 1px var(--line2),0 2px 8px rgba(0,0,0,.06)!important;border-radius:.22em!important;font-weight:700}
 .fl::after{display:none!important}
-.fl.empty{background:rgba(120,120,128,.12)!important;color:var(--mut)!important;box-shadow:none!important}
+.fl.nil{background:rgba(120,120,128,.12)!important;color:var(--mut)!important;box-shadow:none!important}
 .board .you .fl{background:var(--navy)!important;color:#fff!important}
-.bd .fl{background:var(--card)!important;color:var(--ink)!important}
+.bd .fl{background:rgba(120,120,128,.14)!important;color:#1C1C1E!important;box-shadow:none!important}
+.bd .fl.nil{background:rgba(120,120,128,.1)!important;color:#8E8E93!important}
 .tv .fl,body.tv .fl{background:#1C1C1E!important;color:#fff!important}
 @media (prefers-color-scheme:dark){.fl{background:#2C2C2E!important;color:#fff!important}}
 /* transitions.dev: Number pop-in (free tier) */
@@ -271,3 +272,5 @@ input.ferr{box-shadow:0 0 0 3px var(--bad-t)!important}
 @keyframes t-input-shake{0%{transform:translateX(0);animation-timing-function:var(--shake-ease)}28.57%{transform:translateX(var(--shake-distance));animation-timing-function:var(--shake-ease)}57.14%{transform:translateX(calc(var(--shake-distance)*-1));animation-timing-function:var(--shake-ease)}78.57%{transform:translateX(var(--shake-overshoot));animation-timing-function:var(--shake-ease)}100%{transform:translateX(0)}}
 @media (prefers-reduced-motion:reduce){.fl.flip,.t-modal,.t-input.is-shaking{animation:none!important}}
 .doc b,.dc b,.bd .n b{font-weight:600}
+body.tv .fl,body.tv .tv-card .flap.tvbig .fl{background:#1C1C1E!important;color:#fff!important}
+body.tv .fl.nil,body.tv .tv-card .flap.tvbig .fl.nil{background:#161618!important;color:#48484A!important}
