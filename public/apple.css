@@ -99,8 +99,8 @@ body.tv::before{background-image:radial-gradient(rgba(255,255,255,.28) 1.2px,tra
 .tv-grid{background:transparent!important;gap:16px!important;padding:16px}
 .tv-card{background:rgba(28,28,30,.72)!important;border-radius:var(--r2);border:.5px solid rgba(255,255,255,.1);backdrop-filter:blur(20px);animation:pgin .8s var(--spring) both}
 .tv-now{font-family:var(--sans)!important;font-weight:700!important;letter-spacing:-.05em;color:#fff!important;text-shadow:0 0 60px rgba(90,200,250,.55)}
-.tv-now.flash{animation:glow 1.6s var(--spring) 2!important}
-@keyframes glow{0%,100%{text-shadow:0 0 60px rgba(90,200,250,.55)}50%{text-shadow:0 0 120px rgba(90,200,250,1);transform:scale(1.03)}}
+.tv-now.flash{animation:callout 1.6s var(--spring) 2!important}
+@keyframes callout{0%,100%{color:inherit;transform:none}50%{color:#64D2FF;transform:scale(1.04)}}
 .nx{border-radius:var(--r)!important;border:0!important;background:rgba(120,120,128,.24);color:#fff!important;font-family:var(--sans)!important}
 .room{border-radius:999px!important;border:0!important;background:rgba(120,120,128,.28);color:#fff!important}
 .tv-notice{border-radius:var(--r2)!important}
