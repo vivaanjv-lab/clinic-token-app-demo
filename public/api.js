@@ -130,3 +130,17 @@ function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') grab(); });
   grab();
 })();
+
+// Wrong PIN / form error: shake the field as well as showing the message (reel rule: shake on error).
+(function () {
+  function watch(err) {
+    new MutationObserver(function () {
+      if (!err.textContent.trim()) return;
+      var f = err.previousElementSibling && err.previousElementSibling.querySelector ? (err.previousElementSibling.querySelector('input') || err.previousElementSibling) : null;
+      if (!f) return;
+      f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+      var inp = f.tagName === 'INPUT' ? f : f.querySelector('input'); if (inp) inp.setAttribute('aria-invalid', 'true');
+    }).observe(err, { childList: true, characterData: true, subtree: true });
+  }
+  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('.err').forEach(watch); });
+})();
