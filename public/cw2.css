@@ -247,3 +247,4 @@ body.cw-book .where label b{white-space:normal;overflow:visible;text-overflow:cl
 @media (max-width:640px){.hdr.cw-rail .tools{flex-direction:row}.hdr.cw-rail .tools .hbtn,.hdr.cw-rail .langbtn{width:auto;padding:0 14px!important}}
 @media (min-width:641px){body.cw-doctor #app>div:nth-child(3){left:calc(var(--rail) + 24px);right:auto;width:min(640px,calc(100vw - var(--rail) - 48px))}}
 body.cw-book .card.s1 .chosen{display:none!important}
+body.cw-book .card.s1>:not(.stepdots):not(h2):not(#doctorPick):not(label.f:first-of-type){display:none!important}
