@@ -70,11 +70,11 @@ const shots = [
   { name: 'book', url: '/book', w: 390, h: 844 },
   { name: 'book2', url: '/book', w: 390, h: 844, click: '#doctorPick label' },
   { name: 'patient', url: `/p/${VID}`, w: 390, h: 844 },
-  { name: 'tv', url: '/tv', w: 1280, h: 760 },
+  { name: 'tv', url: '/tv', w: 1280, h: 720 },
   { name: 'deskissue', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' }, js: "document.getElementById('issuedBox').classList.remove('hidden');document.getElementById('issuedTok').textContent='12';document.getElementById('issuedQr').innerHTML=X.qr(location.origin+'/p/abcdef123456',4);document.getElementById('issuedBox').scrollIntoView()" },
   { name: 'slip', url: '/desk', w: 390, h: 700, session: { token: SESS, role: 'reception' }, js: "X.printSlip({clinic:'Sharma Family Clinic',token:'12',doctor:'Dr A. Sharma',room:'1',url:location.origin+'/p/abcdef123456'});setTimeout(()=>{const f=document.querySelector('iframe');f.contentWindow.print=()=>{};f.style.cssText='position:fixed;left:20px;top:10px;width:220px;height:640px;border:1px solid #999;background:#fff;z-index:9999'},100)" },
   { name: 'hist', url: '/desk', w: 390, h: 600, session: { token: SESS, role: 'reception' }, js: "document.getElementById('histBox').scrollIntoView()" },
-  { name: 'desk', url: '/desk', w: 390, h: 1700, session: { token: SESS, role: 'reception' } },
+  { name: 'desk', url: '/desk', w: 390, h: 1500, session: { token: SESS, role: 'reception' } },
   { name: 'doctor', url: '/doctor', w: 390, h: 1400, session: { token: DSESS, role: 'doctor', doctorId: 'a' } },
   { name: 'nf404', url: '/no-such-page', w: 390, h: 700 },
   { name: 'bookerr', url: '/book', w: 390, h: 844, click: '#doctorPick label', js: "document.getElementById('name').value='Test';document.getElementById('mobile').value='123';document.getElementById('go').click()" },
@@ -83,7 +83,8 @@ const shots = [
   { name: 'empty', url: '/desk', w: 390, h: 1100, session: { token: SESS, role: 'reception' }, js: "document.getElementById('qSearch').value='zzz';refresh();document.getElementById('queueList').scrollIntoView({block:'center'})" },
 ];
 
-for (const s of shots) {
+const KEEP=['index','book2','patient','tv','desk','bookdone'];
+for (const s of shots.filter(x=>KEEP.includes(x.name))) {
   await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.w < 500 });
   if (s.session || s.lang) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
@@ -100,7 +101,7 @@ for (const s of shots) {
   if (s.click) { await send('Runtime.evaluate', { expression: `document.querySelector('${s.click}').click()` }); await sleep(1200); }
   if (s.js) { await send('Runtime.evaluate', { expression: s.js }); await sleep(s.wait ? 2000 : 800); }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
-  fs.writeFileSync(`/downloads/shot-${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
+  fs.writeFileSync(`/downloads/${process.env.PFX||'shot-'}${s.name}.png`, Buffer.from(shot.result.data, 'base64'));
   console.log('shot-' + s.name + '.png');
 }
 
