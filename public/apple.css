@@ -1,9 +1,9 @@
 /* Apple-style layer: system type, frosted bars, grouped cards, spring motion, dot-grid. Loaded after style.css. */
 :root{
   --spring:cubic-bezier(.32,.72,0,1); --spring2:cubic-bezier(.34,1.56,.64,1);
-  --paper:#F2F2F7; --card:#fff; --ink:#1C1C1E; --mut:#8E8E93; --line:rgba(60,60,67,.14); --line2:rgba(60,60,67,.08);
-  --navy:#007AFF; --navy-d:#0062CC; --tint:rgba(0,122,255,.12); --brick:#007AFF; --brick-t:rgba(0,122,255,.12);
-  --amber:#FF9F0A; --amber-d:#E08A00; --cta:#007AFF; --cta-d:#0062CC; --ink-t:#000;
+  --paper:#F2F2F7; --card:#fff; --ink:#1C1C1E; --mut:#636366; --line:rgba(60,60,67,.14); --line2:rgba(60,60,67,.08);
+  --navy:#0A6AE0; --navy-d:#0062CC; --tint:rgba(10,106,224,.12); --brick:#0A6AE0; --brick-t:rgba(10,106,224,.12);
+  --amber:#FF9F0A; --amber-d:#E08A00; --cta:#0A6AE0; --cta-d:#0062CC; --ink-t:#000;
   --ok:#248A3D; --ok-t:rgba(52,199,89,.14); --warn:#B25000; --warn-t:rgba(255,159,10,.16); --bad:#D70015; --bad-t:rgba(255,59,48,.12);
   --r:14px; --r2:22px;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Noto Sans Devanagari","Segoe UI",Roboto,sans-serif;
@@ -256,7 +256,7 @@ input.ferr{box-shadow:0 0 0 3px var(--bad-t)!important}
 .fl.nil{background:rgba(120,120,128,.12)!important;color:var(--mut)!important;box-shadow:none!important}
 .board .you .fl{background:var(--navy)!important;color:#fff!important}
 .bd .fl{background:rgba(120,120,128,.14)!important;color:#1C1C1E!important;box-shadow:none!important}
-.bd .fl.nil{background:rgba(120,120,128,.1)!important;color:#8E8E93!important}
+.bd .fl.nil{background:rgba(120,120,128,.1)!important;color:#636366!important}
 .tv .fl,body.tv .fl{background:#1C1C1E!important;color:#fff!important}
 @media (prefers-color-scheme:dark){.fl{background:#2C2C2E!important;color:#fff!important}}
 /* transitions.dev: Number pop-in (free tier) */
@@ -275,3 +275,11 @@ input.ferr{box-shadow:0 0 0 3px var(--bad-t)!important}
 .doc b,.dc b,.bd .n b{font-weight:600}
 body.tv .fl,body.tv .tv-card .flap.tvbig .fl{background:#1C1C1E!important;color:#fff!important}
 body.tv .fl.nil,body.tv .tv-card .flap.tvbig .fl.nil{background:#161618!important;color:#48484A!important}
+
+.qact{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.qact>button,.qact>a{white-space:nowrap;flex:1 1 auto;padding-left:10px;padding-right:10px;min-height:40px}
+.fbbox{margin-top:10px;text-align:left}.fbbox textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--line2,#ddd);padding:10px;font:inherit}
+.fbrow{padding:6px 0;border-top:1px solid var(--line2,#eee);font-size:14px}
+.mineBanner{display:block;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#e8f1ff;color:#0a58c9;font-weight:600;text-decoration:none}
+
+.status{min-height:34px}

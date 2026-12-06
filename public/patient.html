@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Your token</title>
+<meta name="description" content="Live clinic queue: get a token on your phone and see your turn in real time.">
 
 
 <link rel="stylesheet" href="/style.css">
@@ -20,7 +21,7 @@
   <div class="row"><a class="logo" id="logo" href="/" aria-label="Home" data-i18n-aria="home_aria">SF</a><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
-<div class="wrap">
+<div role="main" class="wrap">
   <div id="offlineBox" class="offline hidden"></div>
   <div id="missing" class="card notfound hidden">
     <h2 id="missH"></h2><p class="muted" id="missP"></p>
@@ -49,7 +50,7 @@
     </div>
   </div>
   <div class="center hidden" id="hereBox"><button class="btn-ghost" id="hereBtn" type="button" data-i18n="here_btn">I'm at the clinic</button><p class="muted hidden" id="hereOk" data-i18n="here_ok">The front desk knows you are here</p></div>
-  <div class="card center hidden" id="rateCard"><h2 data-i18n="rate_h">How was your visit?</h2><div class="stars" id="stars"><button type="button" data-s="1" aria-label="1">★</button><button type="button" data-s="2" aria-label="2">★</button><button type="button" data-s="3" aria-label="3">★</button><button type="button" data-s="4" aria-label="4">★</button><button type="button" data-s="5" aria-label="5">★</button></div><p class="muted hidden" id="rateThanks" data-i18n="rate_thanks">Thank you</p><a class="btn b-line hidden" id="gReview" target="_blank" rel="noopener" data-i18n="review_google" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Review us on Google</a></div>
+  <div class="card center hidden" id="rateCard"><h2 data-i18n="rate_h">How was your visit?</h2><div class="stars" id="stars"><button type="button" data-s="1" aria-label="1">★</button><button type="button" data-s="2" aria-label="2">★</button><button type="button" data-s="3" aria-label="3">★</button><button type="button" data-s="4" aria-label="4">★</button><button type="button" data-s="5" aria-label="5">★</button></div><div class="fbbox hidden" id="fbBox"><label class="f" for="fbText" data-i18n="fb_q">What could we do better? (optional)</label><textarea id="fbText" maxlength="200"></textarea><button type="button" class="b-line" id="fbSend" data-i18n="fb_send">Send to the clinic</button></div><p class="muted hidden" id="rateThanks" data-i18n="rate_thanks">Thank you</p><a class="btn b-line" href="/book" data-i18n="book_again" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Book another visit</a><a class="btn b-line hidden" id="gReview" target="_blank" rel="noopener" data-i18n="review_google" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Review us on Google</a></div>
   <div class="center" id="cancelCard"><button class="cancel-link" id="cancelBtn" data-i18n="cancel_token">Cancel my token</button></div>
   <div class="footer" id="updated"></div>
   </div>
@@ -71,7 +72,9 @@ function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').cla
 
 let lastSt = null, wasNear = false;
 $('alertBtn').onclick = async () => { const r = await X.askAlerts(); $('alertBtn').classList.add('hidden'); if (r === 'on') { X.alert(t('notify_on'), ''); X.subscribePush(visitId); } };
-document.querySelectorAll('#stars button').forEach((b) => { b.onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/rate`, { method: 'POST', auth: false, body: { stars: +b.dataset.s } }); refresh(); } catch (e) {} }; });
+let myStars = 0;
+document.querySelectorAll('#stars button').forEach((b) => { b.onclick = async () => { try { myStars = +b.dataset.s; await API.call(`/api/p/${encodeURIComponent(visitId)}/rate`, { method: 'POST', auth: false, body: { stars: myStars } }); if (myStars <= 3) $('fbBox').classList.remove('hidden'); refresh(); } catch (e) {} }; });
+$('fbSend').onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/rate`, { method: 'POST', auth: false, body: { stars: myStars || 3, comment: $('fbText').value } }); $('fbBox').classList.add('hidden'); } catch (e) {} };
 $('hereBtn').onclick = async () => { try { await API.call(`/api/p/${encodeURIComponent(visitId)}/here`, { method: 'POST', auth: false, body: {} }); if (navigator.vibrate) navigator.vibrate(15); refresh(); } catch (e) {} };
 async function refresh() {
   let v;
@@ -102,6 +105,7 @@ async function refresh() {
   const stage = v.status === 'done' ? 3 : (v.status === 'called' || v.status === 'in_consult') ? 2 : 1;
   document.querySelectorAll('#steps i').forEach((e, i) => e.classList.toggle('on', i <= stage));
   document.querySelectorAll('#steps u').forEach((e, i) => e.classList.toggle('on', i < stage));
+  $('shareWa').classList.toggle('hidden', v.status === 'done' || v.status === 'cancelled');
   $('hereBox').classList.toggle('hidden', v.status !== 'waiting');
   $('hereBtn').classList.toggle('hidden', !!v.here); $('hereOk').classList.toggle('hidden', !v.here);
   $('rateCard').classList.toggle('hidden', v.status !== 'done');

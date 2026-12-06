@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Book a token</title>
+<meta name="description" content="Live clinic queue: get a token on your phone and see your turn in real time.">
 
 
 <link rel="stylesheet" href="/style.css">
@@ -20,7 +21,7 @@
   <div class="row"><a class="logo" id="logo" href="/" aria-label="Home" data-i18n-aria="home_aria">SF</a><div class="nm"><h1 id="clinicName">Sharma Family Clinic</h1><div class="sub" id="clinicSub"></div></div><div class="tools"><button class="hbtn langbtn" onclick="toggleLang()">हिंदी</button></div></div>
 </header>
 <div class="status" id="status"><i class="d"></i><span id="statusTxt"></span></div>
-<div class="wrap" id="main">
+<div role="main" class="wrap" id="main">
   <div class="card s1" id="formCard">
     <div class="stepdots"><i class="on"></i><i></i></div>
     <button type="button" class="backchev" id="backChev" aria-label="Back">&#8249;</button>
@@ -60,6 +61,9 @@ let cfg = null;
 (async () => {
   cfg = await paintTheme();
   if (!cfg) return;
+  // returning patient: remember name + mobile on this phone, and show a token they already hold today
+  try { const me = JSON.parse(localStorage.getItem('clinic.me') || 'null'); if (me) { document.getElementById('name').value = me.name || ''; document.getElementById('mobile').value = me.mobile || ''; } } catch (e) {}
+  try { const m = JSON.parse(localStorage.getItem('clinic.mytoken') || 'null'); if (m && m.id) { const pv = await API.call('/api/p/' + encodeURIComponent(m.id), { auth: false }).catch(() => null); if (pv && ['waiting', 'called', 'in_consult', 'held'].includes(pv.status)) { const a = document.createElement('a'); a.className = 'mineBanner'; a.href = '/p/' + m.id; a.textContent = fill(t('have_token'), { n: pv.token }); document.getElementById('main').prepend(a); } } } catch (e) {}
   if (cfg.paused) { const n = document.createElement('div'); n.className = 'banner warn'; n.textContent = t('paused_note'); document.querySelector('main, .wrap, body').prepend(n); }
   const pick = document.getElementById('doctorPick');
   const live = await API.call('/api/tv', { auth: false }).catch(() => ({ doctors: [] }));
@@ -100,6 +104,7 @@ document.getElementById('go').onclick = async () => {
   try {
     const doctorId = (document.querySelector('input[name=doctor]:checked') || {}).value || cfg.doctors[0].id;
     const r = await API.call('/api/book', { method: 'POST', auth: false, body: { doctorId, name, mobile } });
+    try { localStorage.setItem('clinic.me', JSON.stringify({ name, mobile })); } catch (e) {}
     const link = location.origin + '/p/' + r.id;
     try { localStorage.setItem('clinic.mytoken', JSON.stringify({ id: r.id, token: r.token_no || r.token, doctor: '' })); } catch (e) {}
     flap(document.getElementById('tokNo'), r.token);
