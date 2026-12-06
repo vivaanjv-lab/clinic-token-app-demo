@@ -66,7 +66,7 @@ const visitId = location.pathname.split('/p/')[1] || '';
 if ('Notification' in window && Notification.permission === 'granted') setTimeout(() => X.subscribePush(visitId), 1500);
 paintTheme();
 const $ = (id) => document.getElementById(id);
-const cls = { waiting: 'info', start_leaving: 'warn', come_now: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' };
+const cls = { waiting: 'info', start_leaving: 'warn', come_now: 'warn', you_next: 'warn', your_turn: 'good', done: 'good', cancelled: 'bad', held: 'warn', not_here: 'bad', closed: 'bad' };
 function setStat(id, val) { const el = $(id); el.classList.remove('skel'); el.textContent = val; }
 function showMissing(h, p) { $('main').classList.add('hidden'); $('missing').classList.remove('hidden'); $('missH').textContent = t(h); $('missP').textContent = t(p); }
 
@@ -86,7 +86,7 @@ async function refresh() {
   $('clinicName').textContent = v.clinic;
   $('docName').textContent = v.doctor + (v.room ? ' \u00b7 ' + t('room') + ' ' + v.room : '');
   flap($('tokNo'), v.token); flap($('fNow'), v.now_serving || '--');
-  const st = v.status === 'waiting' ? v.state : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status;
+  const st = v.status === 'waiting' ? (v.state === 'come_now' && v.ahead === 0 && !v.now_serving ? 'you_next' : v.state) : v.status === 'in_consult' || v.status === 'called' ? 'your_turn' : v.status;
   const b = $('banner');
   b.className = 'banner ' + (cls[v.state === 'waiting' && v.status === 'waiting' ? 'waiting' : st] || 'info');
   let extra = '';
