@@ -108,16 +108,16 @@ function flap(el, val) {
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (el.dataset.v === v) return;
   const old = el.dataset.v; el.dataset.v = v;
-  if (!old || el.children.length !== v.length) { el.innerHTML = [...v].map((c) => `<span class="fl${c === '-' ? ' empty' : ''}">${API.esc(c)}</span>`).join(''); return; }
+  if (!old || el.children.length !== v.length) { el.innerHTML = [...v].map((c) => `<span class="fl${c === '-' ? ' nil' : ''}">${API.esc(c)}</span>`).join(''); return; }
   [...v].forEach((c, i) => {
     const tile = el.children[i];
     if (tile.textContent === c) return;
     if (calm) { tile.textContent = c; return; }
-    tile.textContent = c; tile.classList.toggle('empty', c === '-');
+    tile.textContent = c; tile.classList.toggle('nil', c === '-');
     tile.classList.remove('flip'); void tile.offsetWidth; tile.classList.add('flip'); // transitions.dev number pop-in
     setTimeout(() => tile.classList.remove('flip'), 540);
   });
 }
 
 // Restore a flap's previous value after its container was re-rendered, so the next flap() animates.
-function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl${c === '-' ? ' empty' : ''}">${API.esc(c)}</span>`).join(''); }
+function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl${c === '-' ? ' nil' : ''}">${API.esc(c)}</span>`).join(''); }
