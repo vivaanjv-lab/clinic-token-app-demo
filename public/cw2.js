@@ -75,5 +75,15 @@
   if (/^(desk|doctor|admin)$/.test(page) && hdr) {
     hdr.classList.add('cw-rail');
   }
+  /* doctor: the action dock is fixed; measure it so page content and the undo bar always clear it */
+  if (page === 'doctor') {
+    var app = $('#app'), dock = app && app.querySelector(':scope > div:nth-child(3)');
+    var setDockH = function () { if (dock) b.style.setProperty('--dockH', dock.offsetHeight + 'px'); };
+    setDockH();
+    if (dock && 'ResizeObserver' in window) new ResizeObserver(setDockH).observe(dock);
+    addEventListener('resize', setDockH);
+    if (app && 'MutationObserver' in window) new MutationObserver(setDockH).observe(app, { attributes: true });
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(setDockH);
+  }
   /* TV: nothing to move; styled by CSS */
 })();

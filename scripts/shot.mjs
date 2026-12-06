@@ -95,6 +95,11 @@ const shots = [
   { name: 'bookdone', url: '/book', w: 390, h: 844, click: '#doctorPick label', js: "document.getElementById('name').value='Kavya Nair';document.getElementById('mobile').value='9812345000';document.getElementById('go').click()", wait: 2500 },
   { name: 'skeleton', url: '/desk', w: 390, h: 1000, session: { token: SESS, role: 'reception' }, js: "document.getElementById('queueList').innerHTML=API.skelRows(3);document.getElementById('queueList').scrollIntoView({block:'center'})" },
   { name: 'empty', url: '/desk', w: 390, h: 1100, session: { token: SESS, role: 'reception' }, js: "document.getElementById('qSearch').value='zzz';refresh();document.getElementById('queueList').scrollIntoView({block:'center'})" },
+  { name: 'dockw', url: '/doctor', w: 1280, h: 800, session: { token: DSESS, role: 'doctor', doctorId: 'a' }, js: "document.getElementById('skipBtn').click();setTimeout(function(){document.getElementById('stats').scrollIntoView()},900)", wait: 3000 },
+  { name: 'dockw-big', url: '/doctor', w: 1280, h: 800, big: true, session: { token: DSESS, role: 'doctor', doctorId: 'a' }, js: "document.getElementById('skipBtn').click();setTimeout(function(){document.getElementById('stats').scrollIntoView()},900)", wait: 3000 },
+  { name: 'dockp', url: '/doctor', w: 390, h: 844, session: { token: DSESS, role: 'doctor', doctorId: 'a' }, js: "document.getElementById('skipBtn').click();setTimeout(function(){document.getElementById('stats').scrollIntoView()},900)", wait: 3000 },
+  { name: 'dockundo', url: '/doctor', w: 1280, h: 800, session: { token: DSESS, role: 'doctor', doctorId: 'a' }, js: "document.getElementById('skipBtn').click();setTimeout(function(){var b=document.querySelector('#undoBar button');if(b)b.click()},1000)", wait: 3000 },
+  { name: 'deskw-scroll', url: '/desk', w: 1280, h: 800, session: { token: SESS, role: 'reception' }, js: "document.getElementById('histBox').scrollIntoView()" },
 ];
 
 const KEEP=(process.env.KEEP||'').split(',').filter(Boolean);

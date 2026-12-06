@@ -220,7 +220,8 @@ body.cw-doctor #app>div:nth-child(3) button{flex:1;min-height:64px}
 body.cw-doctor #beginBtn,body.cw-doctor #againBtn{background:#EAF2EF!important;color:var(--ink)!important}
 body.cw-doctor #doneBtn{background:var(--teal)!important;color:#fff!important}
 body.cw-doctor #skipBtn{background:#6C1F14!important;color:#fff!important}
-body.cw-doctor .undo-bar{bottom:190px}
+body.cw-doctor #app{padding-bottom:calc(var(--dockH,200px) + 24px)}
+body.cw-doctor .undo-bar{bottom:calc(var(--dockH,200px) + 12px + env(safe-area-inset-bottom));z-index:36}
 @media (max-width:640px){
   body.cw-desk,body.cw-doctor,body.cw-admin{--rail:0px}
   .hdr.cw-rail{position:sticky!important;bottom:auto;width:auto;height:64px;flex-direction:row;padding:8px 14px!important;box-shadow:inset 0 -6px 0 var(--wood)!important}
