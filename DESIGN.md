@@ -56,9 +56,12 @@ Motion must mean something: entrance (fade-up, `.reveal`), press feedback
 (scale .95), number changes (roll), state changes (sheet). Tokens:
 `--spring` for entrances, `--spring2` for press. No decorative loops except
 the live-status pulse. `prefers-reduced-motion` is honored everywhere.
-For new transitions use the transitions.dev patterns (install with
-`npx skills add Jakubantalik/transitions.dev` — its license forbids
-committing the library here).
+For new transitions use the transitions.dev free patterns
+(`npx transitions-dev add <name>`). Its license (read 2026-12-06) lets a
+product ship the transitions it uses; it only forbids republishing the
+library as a competing pack. So copy in just the snippets the app uses and
+keep each one's transitions.dev comment. Used so far: number pop-in (token
+tiles), modal open, error state shake.
 
 ## States (never ship without all four)
 

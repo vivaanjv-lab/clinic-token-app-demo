@@ -85,6 +85,7 @@ const fieldErr = (input, msg) => {
   document.querySelectorAll('input.ferr').forEach((i) => { i.classList.remove('ferr'); i.removeAttribute('aria-invalid'); });
   if (!input) return;
   input.classList.add('ferr'); input.setAttribute('aria-invalid', 'true');
+  input.classList.remove('t-input','is-shaking'); void input.offsetWidth; input.classList.add('t-input','is-shaking'); setTimeout(() => input.classList.remove('is-shaking'), 300); // transitions.dev error shake
   const m = document.createElement('p'); m.className = 'fmsg'; m.setAttribute('role', 'alert'); m.textContent = msg;
   input.insertAdjacentElement('afterend', m); input.focus();
 };

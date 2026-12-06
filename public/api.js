@@ -95,7 +95,7 @@ function confirmDialog(title, text, yes, no) {
   return new Promise((resolve) => {
     const w = document.createElement('div');
     w.className = 'scrim';
-    w.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT" style="font-size:17px;margin-bottom:6px">${API.esc(title)}</h2><p class="muted">${API.esc(text)}</p><div class="btn-row"><button class="b-line" data-v="0">${API.esc(no)}</button><button class="btn-danger" data-v="1">${API.esc(yes)}</button></div></div>`;
+    w.innerHTML = `<div class="dlg t-modal" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT" style="font-size:17px;margin-bottom:6px">${API.esc(title)}</h2><p class="muted">${API.esc(text)}</p><div class="btn-row"><button class="b-line" data-v="0">${API.esc(no)}</button><button class="btn-danger" data-v="1">${API.esc(yes)}</button></div></div>`;
     w.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b || e.target === w) { w.remove(); resolve(!!b && b.dataset.v === '1'); } });
     document.body.appendChild(w);
     w.querySelector('button').focus();
@@ -108,16 +108,16 @@ function flap(el, val) {
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (el.dataset.v === v) return;
   const old = el.dataset.v; el.dataset.v = v;
-  if (!old || el.children.length !== v.length) { el.innerHTML = [...v].map((c) => `<span class="fl">${API.esc(c)}</span>`).join(''); return; }
+  if (!old || el.children.length !== v.length) { el.innerHTML = [...v].map((c) => `<span class="fl${c === '-' ? ' empty' : ''}">${API.esc(c)}</span>`).join(''); return; }
   [...v].forEach((c, i) => {
     const tile = el.children[i];
     if (tile.textContent === c) return;
     if (calm) { tile.textContent = c; return; }
-    tile.classList.add('flip');
-    setTimeout(() => { tile.textContent = c; }, 200);
-    setTimeout(() => tile.classList.remove('flip'), 460);
+    tile.textContent = c; tile.classList.toggle('empty', c === '-');
+    tile.classList.remove('flip'); void tile.offsetWidth; tile.classList.add('flip'); // transitions.dev number pop-in
+    setTimeout(() => tile.classList.remove('flip'), 540);
   });
 }
 
 // Restore a flap's previous value after its container was re-rendered, so the next flap() animates.
-function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl">${API.esc(c)}</span>`).join(''); }
+function flapKeep(el, oldV) { if (!el || !oldV) return; el.dataset.v = oldV; el.innerHTML = [...oldV].map((c) => `<span class="fl${c === '-' ? ' empty' : ''}">${API.esc(c)}</span>`).join(''); }
