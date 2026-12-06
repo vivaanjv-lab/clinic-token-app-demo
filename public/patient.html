@@ -36,6 +36,7 @@
   <div id="banner" class="banner" style="margin-bottom:12px"></div>
   <div id="etaLine" class="etaline hidden"></div>
   <button type="button" class="b-line alertbtn hidden" id="alertBtn" data-i18n="notify_me">Alert me when my turn is near</button>
+  <div class="center" id="reachRow" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px"><a class="btn b-line" id="shareWa" target="_blank" rel="noopener" data-i18n="share_wa" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Share live link on WhatsApp</a><a class="btn b-line hidden" id="callClinic" data-i18n="call_clinic" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Call the clinic</a></div>
   <div class="card">
     <div id="steps"><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
     <div class="steps-l"><span data-i18n="stp_booked">Booked</span><span data-i18n="stp_wait">Waiting</span><span data-i18n="stp_called">Called</span><span data-i18n="stp_done">Done</span></div>
@@ -138,6 +139,16 @@ API.live(refresh, (off, last) => {
 });
 // the browser also reports connectivity directly, so show the notice at once when it drops
 window.addEventListener('offline', () => { const o = $('offlineBox'); o.classList.remove('hidden'); o.textContent = fill(t('offline_last'), { time: API.lastOk ? hhmm(API.lastOk) : '--:--' }); });
+</script>
+<script>
+(function () {
+  var w = document.getElementById('shareWa'), c = document.getElementById('callClinic');
+  if (w) w.href = 'https://wa.me/?text=' + encodeURIComponent(location.href);
+  fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
+    var d = String(cfg.phone || '').replace(/[^\d+]/g, '');
+    if (c && d) { c.href = 'tel:' + d; c.classList.remove('hidden'); }
+  }).catch(function () {});
+})();
 </script>
 </body>
 </html>

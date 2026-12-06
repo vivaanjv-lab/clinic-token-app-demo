@@ -84,7 +84,7 @@ export function issueToken(s, { doctorId, name, mobile, source = 'walk_in', slot
   const m = hasMobile ? normaliseMobile(mobile) : '';
   if (hasMobile ? !m : actor === 'patient') fail('bad_mobile', 'Enter a 10 digit mobile number');
   if (!['walk_in', 'whatsapp', 'booked'].includes(source)) fail('bad_source');
-  if (!['none', 'senior', 'pregnancy', 'disability'].includes(priority)) fail('bad_priority');
+  if (!['none', 'emergency', 'senior', 'pregnancy', 'disability'].includes(priority)) fail('bad_priority');
   if (actor === 'patient') priority = 'none'; // unverified self-claims never jump the queue; reception can re-issue with priority
   if (source === 'booked' && !Number.isFinite(slotTime)) fail('bad_slot', 'Booked tokens need a slot time');
   const dayNow = dayOf(now);
@@ -111,7 +111,8 @@ export function order(s, doctorId, now) {
   const byTok = (a, b) => a.token_no - b.token_no;
   const recalled = w.filter((v) => v.recalled).sort(byTok);
   const rest = w.filter((v) => !v.recalled);
-  const prio = rest.filter((v) => v.priority !== 'none').sort((a, b) => a.created_at - b.created_at || byTok(a, b));
+  const rank = (v) => (v.priority === 'emergency' ? 0 : 1);
+  const prio = rest.filter((v) => v.priority !== 'none').sort((a, b) => rank(a) - rank(b) || a.created_at - b.created_at || byTok(a, b));
   const norm = rest.filter((v) => v.priority === 'none');
   const win = RULES.bookedWindowMin * 60000;
   const booked = norm.filter((v) => v.source === 'booked' && v.slot_time != null && v.created_at <= v.slot_time + win).sort((a, b) => a.slot_time - b.slot_time || byTok(a, b));
